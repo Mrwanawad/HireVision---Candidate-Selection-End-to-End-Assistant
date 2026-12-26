@@ -1,0 +1,25 @@
+{{NAME}}
+Machine Learning Engineer
+{{CITY}} | candidate@example.com | github.com/example
+
+SUMMARY
+ML engineer with 4 years shipping NLP and LLM systems to production. MSc in Computer Science.
+
+EXPERIENCE
+Machine Learning Engineer, Lexora (legal-tech) | 2023 - Present
+- Fine-tuned Llama-family models with LoRA in PyTorch for contract clause extraction; F1 from 0.71 to 0.86.
+- Built a retrieval-augmented generation service (FastAPI, pgvector) answering 20k queries/day.
+- Designed the offline evaluation harness and model cards reviewed with the compliance team.
+- Deployed models on AWS SageMaker; monitoring for drift with Evidently.
+
+Data Scientist, RetailMind | 2021 - 2023
+- Built demand forecasting models with scikit-learn and LightGBM, reducing stock-outs by 12%.
+- Trained a TensorFlow text classifier for customer support tickets (14 classes, 92% accuracy).
+- Presented model results to non-technical category managers every month.
+
+SKILLS
+Python, PyTorch, TensorFlow, scikit-learn, Hugging Face Transformers, LoRA, LangChain, RAG, pgvector, FastAPI, Docker, AWS SageMaker, SQL, MLflow
+
+EDUCATION
+MSc Computer Science (Machine Learning), 2021
+BSc Mathematics, 2019

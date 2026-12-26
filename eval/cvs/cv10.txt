@@ -1,0 +1,23 @@
+{{NAME}}
+Research Scientist - Computer Vision
+{{CITY}} | candidate@example.com
+
+SUMMARY
+PhD in computer vision with 2 years in industry research. Publications on video understanding.
+
+EXPERIENCE
+Research Scientist, VisionWorks Lab | 2024 - Present
+- Research on self-supervised video representation learning in PyTorch; 2 papers at CVPR workshops.
+- Train models on 64-GPU clusters with PyTorch DDP.
+- Code is research quality; production deployment handled by a separate team.
+
+PhD Researcher, University Vision Group | 2019 - 2024
+- Thesis: temporal attention for action recognition.
+- Taught the graduate deep learning course labs (TensorFlow, then PyTorch).
+
+SKILLS
+Python, PyTorch, TensorFlow, OpenCV, NumPy, CUDA (basic), LaTeX, scikit-learn (basic)
+
+EDUCATION
+PhD Computer Science (Computer Vision), 2024
+MSc Electrical Engineering, 2019

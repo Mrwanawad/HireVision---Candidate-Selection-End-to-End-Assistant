@@ -1,0 +1,24 @@
+{{NAME}}
+Python Developer (Junior)
+{{CITY}} | candidate@example.com | github.com/example
+
+SUMMARY
+Junior Python developer, 1.5 years. Built internal APIs and automation scripts. Eager to grow in backend engineering.
+
+EXPERIENCE
+Junior Python Developer, InsureQuick | Jul 2024 - Present
+- Built three internal REST endpoints with FastAPI for the claims team.
+- Wrote SQL queries against PostgreSQL and fixed slow queries with indexes.
+- Automated weekly reports with Python and pandas, saving the ops team 6 hours a week.
+
+Python Intern, InsureQuick | Jan 2024 - Jun 2024
+- Wrote unit tests with pytest for legacy scripts.
+
+PROJECTS
+- Personal finance tracker: FastAPI + PostgreSQL + Docker Compose, deployed on a $5 VPS.
+
+SKILLS
+Python, FastAPI, PostgreSQL, SQL, pandas, pytest, Docker (basic), Git
+
+EDUCATION
+BSc Computer Science, 2023

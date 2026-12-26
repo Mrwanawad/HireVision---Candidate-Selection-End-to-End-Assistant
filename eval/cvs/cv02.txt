@@ -1,0 +1,25 @@
+{{NAME}}
+Software Engineer - Java / Spring Boot
+{{CITY}} | candidate@example.com
+
+PROFILE
+Java developer, 7 years in banking back-office systems. Comfortable with large Oracle databases and batch processing.
+
+WORK HISTORY
+Lead Software Engineer, NorthBank Technology | 2021 - Present
+- Lead a team of 5 maintaining the settlements platform (Java 17, Spring Boot, Oracle).
+- Migrated nightly batch jobs from shell scripts to Spring Batch, reducing failures by 70%.
+- Introduced Docker for local development; production runs on on-prem WebLogic.
+
+Software Engineer, FinCore Solutions | 2018 - 2021
+- Built SOAP and REST services for loan origination in Java 8 and Spring.
+- Wrote PL/SQL stored procedures for reporting.
+
+Junior Developer, CityTech | 2017 - 2018
+- Maintained internal Java Swing tools.
+
+TECHNICAL SKILLS
+Java, Spring Boot, Spring Batch, Oracle, PL/SQL, Maven, Jenkins, Docker, some Python scripting for data fixes
+
+EDUCATION
+BEng Software Engineering, 2017
