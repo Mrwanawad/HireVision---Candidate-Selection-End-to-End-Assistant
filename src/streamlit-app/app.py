@@ -5,6 +5,17 @@ import sys
 _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_here, os.path.abspath(os.path.join(_here, ".."))]
 
+# Streamlit only reloads files next to this script. When a deploy changes the core under src/,
+# drop the stale modules so the running server picks up the new code without a manual reboot.
+from pathlib import Path as _P
+
+_src_version = max(f.stat().st_mtime for f in _P(_here).parent.rglob("*.py"))
+if getattr(sys, "_hirevision_src_version", None) != _src_version:
+    for _name in list(sys.modules):
+        if _name.split(".")[0] in {"config", "controllers", "models", "schemas", "services", "stores", "results_page"}:
+            del sys.modules[_name]
+    sys._hirevision_src_version = _src_version
+
 import asyncio
 import json
 from pathlib import Path
