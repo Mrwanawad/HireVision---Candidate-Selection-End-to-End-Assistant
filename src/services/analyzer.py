@@ -133,9 +133,9 @@ async def analyze_cv(
                 result.warnings.append("Result could not be saved.")
         return result
 
-    if len(chain) == 1 and last_exc is not None:
+    if len(chain) == 1 and isinstance(last_exc, (ProviderNotConfigured, InvalidLLMOutput)):
         raise last_exc
-    raise AllProvidersFailed("Every LLM provider failed: " + "; ".join(errors))
+    raise AllProvidersFailed("LLM provider failed: " + "; ".join(errors)) from last_exc
 
 
 class BatchItem(BaseModel):
