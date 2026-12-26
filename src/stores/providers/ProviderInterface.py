@@ -1,30 +1,33 @@
 from abc import ABC, abstractmethod
-from typing import List
-from PIL import Image
-from models import UserEntries
-import json_repair;                 
+from dataclasses import dataclass
 
 
+class ProviderNotConfigured(RuntimeError):
+    """The provider is missing an API key or host."""
 
 
-class LLMInterface( ABC ):
-    
+@dataclass(frozen=True)
+class Prompt:
+    """Provider-neutral prompt. Each provider turns it into its own message format."""
+
+    system: str
+    user_text: str
+    image_b64: str | None = None  # JPEG/PNG, base64, for image CVs
+
+
+@dataclass(frozen=True)
+class LLMReply:
+    text: str
+    provider: str
+    model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class LLMInterface(ABC):
+    name: str
+    model_id: str
+
     @abstractmethod
-    def set_generation_model( self, model_id: str ):
-        pass
-    
-    @abstractmethod
-    def generate_text( self, system_prompt: str, user_prompt: str, max_output_tokens: int = 2048, temp: float = 0.0 )  :
-        pass
-    
-    
-    @abstractmethod 
-    def analyze_cv( self, messages: List, max_output_tokens: int = 2048, temp: float = 0.0 )  :
-        pass
-    
-    @staticmethod
-    def parse_json(text):
-        try:            return json_repair.loads( text )
-        except:         return None
-    
-    
+    async def complete(self, prompt: Prompt, max_output_tokens: int = 4096, temp: float = 0.0) -> LLMReply:
+        """Return the model's raw JSON text plus token usage."""

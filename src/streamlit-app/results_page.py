@@ -101,30 +101,7 @@ def render_results_page():
             st.rerun()
         return
 
-    # ── Sanitize raw dict before Pydantic validation ─────────────────────────
-    # The LLM occasionally returns malformed fields; coerce them to safe defaults
-    # so validation never crashes the results page.
-    if isinstance(raw, dict):
-        # Fix breakdown items that came back as plain strings instead of dicts
-        sc = raw.get("stack_compatibility", {})
-        if isinstance(sc, dict):
-            sc["breakdown"] = [
-                item if isinstance(item, dict)
-                else {"required_skill": str(item), "candidate_status": "Missing", "evidence": None}
-                for item in sc.get("breakdown", [])
-            ]
-            raw["stack_compatibility"] = sc
-
-        # Fix career_trajectory fields that came back as None when int is required
-        ct = raw.get("career_trajectory", {})
-        if isinstance(ct, dict):
-            if ct.get("industry_match_score") is None:
-                ct["industry_match_score"] = 0
-            raw["career_trajectory"] = ct
-
-        r: LLMCandidateResponse = LLMCandidateResponse(**raw)
-    else:
-        r: LLMCandidateResponse = raw
+    r: LLMCandidateResponse = raw if isinstance(raw, LLMCandidateResponse) else LLMCandidateResponse.model_validate(raw)
 
     # ── Back button ───────────────────────────────────────────────────────────
     if st.button("← Back to Analysis"):

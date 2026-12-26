@@ -17,7 +17,7 @@ class LLMFactory:
 
         if provider == "ollama":
             from stores.providers.OllamaProvider import OllamaProvider
-            return OllamaProvider(model=s.OLLAMA_MODEL)
+            return OllamaProvider(model=s.OLLAMA_MODEL, host=s.OLLAMA_HOST)
         if provider == "mistral":
             from stores.providers.MistralProvider import MistralAIProvider
             return MistralAIProvider(api_key=s.MISTRAL_API_KEY, model_id=s.MISTRAL_MODEL)
