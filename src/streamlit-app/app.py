@@ -4,9 +4,9 @@ _src  = os.path.abspath(os.path.join(_here, ".."));     sys.path.insert(0, _here
 import streamlit as st;     st.set_page_config( page_title= 'HR-End-To-End-Assistant', layout= 'wide') # cd src && python -m streamlit run streamlit-app/app.py
 import asyncio
 from ui.style import apply_styles;          apply_styles()
-from controllers.DataController import CVFile, DataController
+from controllers import CVFile, DataController, FileRejected
 from services.analyzer import analyze_cv
-from models import UserEntries
+from models import UserEntries, parse_skills
 import re
 from config.config import get_settings
 from results_page import render_results_page
@@ -47,15 +47,17 @@ years_of_exp = ent_2.slider( 'Years of Experience',
 
 job_role = ent_3 = ent_3.text_input( 'Job Role' )
 
-required_skills = ent_4.text_input( 'Required Skills', help= 'Seperate each skill with a space, comma or a new line !' ); required_skills = re.split(r'[\s,\-]+', required_skills)
+required_skills = ent_4.text_input( 'Required Skills', help= 'Separate skills with commas, e.g. Python, Machine Learning, scikit-learn' ); required_skills = parse_skills( required_skills )
 job_description = ent_5.text_area( 'Job Description' )
 
 cv = st.file_uploader( label= ' Upload The Candidate CV', type= [ 'PNG', 'JPG', 'JPEG', 'PDF', 'DOCX', 'TXT' ])
 
 if cv:
     #st.write( cv.type )
-    if not DataController().get_data_type( cv.type ):
-        st.error( 'File Extension Not Supported !' )
+    try:
+        DataController().validate( CVFile( name= cv.name, content_type= cv.type, data= cv.getvalue() ) )
+    except FileRejected as e:
+        st.error( str( e ) )
         st.stop()
 
 analyze_btn = st.button( 'Analyze' )
@@ -72,7 +74,11 @@ if analyze_btn:
         )
 
         cv_file = CVFile( name= cv.name, content_type= cv.type, data= cv.getvalue() )
-        analysis_response = asyncio.run( analyze_cv( cv_file, user_entries ) )
+        try:
+            analysis_response = asyncio.run( analyze_cv( cv_file, user_entries ) )
+        except FileRejected as e:
+            st.error( str( e ) )
+            st.stop()
 
     # Store in session state and navigate to results
     st.session_state.analysis_response = analysis_response
