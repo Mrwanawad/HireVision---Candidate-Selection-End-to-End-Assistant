@@ -1,338 +1,196 @@
-import os
-import sys
+"""Result views. Every string that came from the model or the CV is HTML-escaped before rendering."""
+from html import escape
 
 import streamlit as st
 
-_here = os.path.dirname(os.path.abspath(__file__))   # .../src/streamlit-app
-_src  = os.path.abspath(os.path.join(_here, ".."))   # .../src
-sys.path.insert(0, _src)
-from models import LLMCandidateResponse
+from models import AnalysisResult
 
-# ── Theme constants (mirrors config.toml) ────────────────────────────────────
-TEXT        = "#1B2A4A"
-TEXT_MUTED  = "#4A5E7A"   # lighter navy for secondary labels
-PRIMARY     = "#1B2A4A"
-
-# ── Semantic palette (status colours only) ───────────────────────────────────
+TEXT, TEXT_MUTED = "#1B2A4A", "#4A5E7A"
 GREEN_FG, GREEN_BG = "#1a7f4b", "#d4edda"
 AMBER_FG, AMBER_BG = "#7a5200", "#fff3cd"
-RED_FG,   RED_BG   = "#a32d2d", "#fde8e8"
-BLUE_FG,  BLUE_BG  = "#0c5fa5", "#d0e8fb"
+RED_FG, RED_BG = "#a32d2d", "#fde8e8"
+BLUE_FG, BLUE_BG = "#0c5fa5", "#d0e8fb"
 
-VERDICT_STYLES = {
-    "Fast-Track": ("🟢", GREEN_FG, GREEN_BG),
-    "Standard":   ("🔵", BLUE_FG,  BLUE_BG),
-    "Borderline": ("🟡", AMBER_FG, AMBER_BG),
-    "Reject":     ("🔴", RED_FG,   RED_BG),
-}
-
-HIRE_STYLES = {
-    "Strong Hire":      (GREEN_FG, GREEN_BG),
-    "Hire":             (GREEN_FG, GREEN_BG),
-    "Conditional Hire": (AMBER_FG, AMBER_BG),
-    "No Hire":          (RED_FG,   RED_BG),
-}
-
-SKILL_STYLES = {
-    "Matched": ("✅", GREEN_FG, GREEN_BG),
-    "Partial": ("⚠️",  AMBER_FG, AMBER_BG),
-    "Missing": ("❌", RED_FG,   RED_BG),
-}
-
-TREND_ICON = {
-    "Ascending": "📈",
-    "Stable":    "➡️",
-    "Declining": "📉",
-    "Pivoting":  "🔄",
-}
-
-SENIORITY_CONF_COLOR = {
-    "High":   (GREEN_FG, GREEN_BG),
-    "Medium": (AMBER_FG, AMBER_BG),
-    "Low":    (RED_FG,   RED_BG),
-}
-
-SIGNAL_COLORS = {
-    "Strong":  (GREEN_FG, GREEN_BG),
-    "Average": (AMBER_FG, AMBER_BG),
-    "Weak":    (RED_FG,   RED_BG),
-}
+VERDICT = {"Fast-Track": (GREEN_FG, GREEN_BG), "Standard": (BLUE_FG, BLUE_BG),
+           "Borderline": (AMBER_FG, AMBER_BG), "Reject": (RED_FG, RED_BG)}
+HIRE = {"Strong Hire": (GREEN_FG, GREEN_BG), "Hire": (GREEN_FG, GREEN_BG),
+        "Conditional Hire": (AMBER_FG, AMBER_BG), "No Hire": (RED_FG, RED_BG)}
+SKILL = {"Matched": ("✅", GREEN_FG, GREEN_BG), "Partial": ("⚠️", AMBER_FG, AMBER_BG), "Missing": ("❌", RED_FG, RED_BG)}
+LEVEL = {"High": (GREEN_FG, GREEN_BG), "Medium": (AMBER_FG, AMBER_BG), "Low": (RED_FG, RED_BG),
+         "Strong": (GREEN_FG, GREEN_BG), "Average": (AMBER_FG, AMBER_BG), "Weak": (RED_FG, RED_BG)}
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+def e(value) -> str:
+    return escape(str(value if value is not None else "—"))
 
-def _badge(label: str, color: str, bg: str) -> str:
-    return (
-        f'<span style="background:{bg};color:{color};padding:4px 14px;'
-        f'border-radius:99px;font-size:16px;font-weight:700;">{label}</span>'
-    )
 
-def _section(title: str):
+def badge(label: str, color: str, bg: str) -> str:
+    return (f'<span style="background:{bg};color:{color};padding:4px 14px;border-radius:99px;'
+            f'font-size:16px;font-weight:700;">{e(label)}</span>')
+
+
+def html(markup: str):
+    st.markdown(markup, unsafe_allow_html=True)
+
+
+def section(title: str):
     st.markdown(f"### {title}")
     st.markdown("---")
 
-def _pill_list(items: list[str], color: str, bg: str):
-    pills = " ".join(
-        f'<span style="background:{bg};color:{color};padding:3px 12px;'
-        f'border-radius:99px;font-size:16px;margin:3px;display:inline-block;">{i}</span>'
-        for i in items if i
-    )
-    st.markdown(pills, unsafe_allow_html=True)
 
-def _kv(key: str, value: str):
-    c1, c2 = st.columns([1, 1])
-    c1.markdown(
-        f"<span style='color:{TEXT_MUTED};font-size:17px;'>{key}</span>",
-        unsafe_allow_html=True
-    )
-    c2.markdown(
-        f"<span style='color:{TEXT};font-size:17px;font-weight:600;'>{value}</span>",
-        unsafe_allow_html=True
-    )
+def bullets(items):
+    for item in items:
+        st.text(f"• {item}")  # st.text never interprets markup
 
 
-# ── Main render ───────────────────────────────────────────────────────────────
+def kv(key: str, value):
+    c1, c2 = st.columns(2)
+    c1.markdown(f"<span style='color:{TEXT_MUTED};font-size:17px;'>{e(key)}</span>", unsafe_allow_html=True)
+    c2.markdown(f"<span style='color:{TEXT};font-size:17px;font-weight:600;'>{e(value)}</span>", unsafe_allow_html=True)
 
-def render_results_page():
-    raw = st.session_state.analysis_response
 
-
-    if raw is None:
-        st.error("No analysis result found. Please go back and run the analysis.")
-        if st.button("← Back"):
-            st.session_state.page = 'main'
-            st.rerun()
-        return
-
-    r: LLMCandidateResponse = raw if isinstance(raw, LLMCandidateResponse) else LLMCandidateResponse.model_validate(raw)
-
-    # ── Back button ───────────────────────────────────────────────────────────
-    if st.button("← Back to Analysis"):
-        st.session_state.page = 'main'
-        st.session_state.analysis_response = None
-        st.session_state.user_entries = None
+def back(label: str, page: str):
+    if st.button(label):
+        st.session_state.page = page
         st.rerun()
 
-    st.markdown("<br>", unsafe_allow_html=True)
 
-    # ── Header ────────────────────────────────────────────────────────────────
-    icon, v_color, v_bg = VERDICT_STYLES.get(r.screening_verdict, ("⚪", TEXT_MUTED, "#eee"))
-    candidate_name = r.candidate_overview.name or "Candidate"
+# ── Ranking for a batch ──────────────────────────────────────────────────────
+def render_ranking():
+    back("← New analysis", "main")
+    items = st.session_state.batch or []
+    st.markdown(f"## Ranking for {e(st.session_state.entries.job_role)}")
+    for i, item in enumerate(items):
+        c1, c2, c3, c4 = st.columns([3, 1, 2, 1])
+        c1.markdown(f"**{e(item.file_name)}**")
+        if item.result is None:
+            c2.markdown(f"<span style='color:{RED_FG}'>failed</span>", unsafe_allow_html=True)
+            c3.caption(item.error)
+            continue
+        r = item.result.report
+        c2.markdown(f"**{r.full_evaluation.final_fit_score}/100**")
+        c3.markdown(badge(r.screening_verdict, *VERDICT.get(r.screening_verdict, (TEXT, "#eee"))),
+                    unsafe_allow_html=True)
+        if c4.button("Details", key=f"d{i}"):
+            st.session_state.selected = i
+            st.session_state.page = "results"
+            st.rerun()
+        st.caption(r.one_line_summary)
+
+
+# ── One candidate ────────────────────────────────────────────────────────────
+def render_results_page():
+    items = st.session_state.batch or []
+    idx = st.session_state.selected
+    if idx is None or idx >= len(items) or items[idx].result is None:
+        st.error("No analysis result found.")
+        back("← Back", "main")
+        return
+    res: AnalysisResult = items[idx].result
+    r = res.report
+    back("← Back to ranking" if len(items) > 1 else "← New analysis", "ranking" if len(items) > 1 else "main")
+
+    for w in res.warnings:
+        st.warning(w)
 
     col_name, col_verdict = st.columns([3, 1])
-    with col_name:
-        st.markdown(
-            f"<h1 style='color:{TEXT};margin-bottom:6px;'>{candidate_name}</h1>"
-            f"<p style='color:{TEXT_MUTED};font-size:18px;margin-top:0;'>{r.one_line_summary}</p>",
-            unsafe_allow_html=True
-        )
-    with col_verdict:
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown(
-            f'<div style="text-align:right;">{_badge(f"{icon}  {r.screening_verdict}", v_color, v_bg)}</div>',
-            unsafe_allow_html=True
-        )
+    col_name.markdown(f"<h1 style='color:{TEXT};margin-bottom:6px;'>{e(r.candidate_overview.name or 'Candidate')}</h1>"
+                      f"<p style='color:{TEXT_MUTED};font-size:18px;margin-top:0;'>{e(r.one_line_summary)}</p>",
+                      unsafe_allow_html=True)
+    col_verdict.markdown("<br>" + badge(r.screening_verdict, *VERDICT.get(r.screening_verdict, (TEXT, "#eee"))),
+                         unsafe_allow_html=True)
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    # Score and the evidence behind it, first: this is what a recruiter needs to trust.
+    ev = r.full_evaluation
+    hr_color, hr_bg = HIRE.get(ev.hiring_recommendation, (TEXT_MUTED, "#eee"))
+    html(f'<div style="background:{hr_bg};border-left:6px solid {hr_color};padding:20px 24px;border-radius:10px;">'
+         f'<p style="margin:0 0 6px;font-size:15px;color:{TEXT_MUTED};font-weight:700;">Final fit score</p>'
+         f'<p style="margin:0 0 6px;font-size:30px;font-weight:700;color:{hr_color};">{ev.final_fit_score}/100 · '
+         f'{e(ev.hiring_recommendation)}</p>'
+         f'<p style="margin:0;font-size:17px;color:{TEXT};line-height:1.6;">{e(ev.recommendation_rationale)}</p></div>')
 
-    # ── Row 1: Overview + Seniority & Communication ───────────────────────────
+    section("Evidence from the CV")
+    if not res.evidence:
+        st.warning("The model gave no CV quotes for this score.")
+    for q in res.evidence:
+        mark = {True: "✅ found in CV", False: "❌ not found in CV", None: "image CV, not checkable"}[q.verified]
+        c1, c2 = st.columns([4, 1])
+        c1.markdown(f"> {e(q.text)}  \n<span style='color:{TEXT_MUTED};font-size:14px'>supports {e(q.supports)}</span>",
+                    unsafe_allow_html=True)
+        c2.markdown(mark)
+    if res.evidence_verified_ratio is not None:
+        st.caption(f"{res.evidence_verified_ratio:.0%} of quotes found verbatim in the CV.")
+
+    if res.injection_flags:
+        section("Manipulation attempts")
+        st.error("This CV contains text aimed at the evaluator. It was removed or ignored before scoring.")
+        bullets(res.injection_flags)
+
     col_ov, col_sen = st.columns(2)
-
     with col_ov:
-        _section("👤 Candidate Overview")
+        section("Candidate overview")
         ov = r.candidate_overview
-        info = {
-            "Current Title":      ov.current_title or "—",
-            "Experience":         f"{ov.total_years_experience} yrs" if ov.total_years_experience else "—",
-            "Education":          ov.education or "—",
-            "Location":           ov.location or "—",
-            "CV Language":        ov.cv_language,
-            "Open to Relocation": ov.open_to_relocation,
-            "Work Preference":    ov.work_preference,
-        }
-        for k, v in info.items():
-            _kv(k, v)
-
+        for k_, v in {"Current title": ov.current_title,
+                      "Experience": f"{ov.total_years_experience} yrs" if ov.total_years_experience else None,
+                      "Education": ov.education, "Location": ov.location, "CV language": ov.cv_language,
+                      "Open to relocation": ov.open_to_relocation, "Work preference": ov.work_preference}.items():
+            kv(k_, v)
     with col_sen:
-        _section("🎯 Seniority Assessment")
+        section("Seniority")
         sa = r.seniority_assessment
-        cf_color, cf_bg = SENIORITY_CONF_COLOR.get(sa.confidence, (TEXT_MUTED, "#eee"))
-        st.markdown(
-            f"<span style='color:{TEXT};font-size:18px;font-weight:600;'>Level: {sa.level}</span>"
-            f"&nbsp;&nbsp;{_badge(sa.confidence + ' confidence', cf_color, cf_bg)}",
-            unsafe_allow_html=True
-        )
-        st.markdown("<br>", unsafe_allow_html=True)
+        html(f"<span style='color:{TEXT};font-size:18px;font-weight:600;'>Level: {e(sa.level)}</span>&nbsp;&nbsp;"
+             + badge(sa.confidence + " confidence", *LEVEL.get(sa.confidence, (TEXT_MUTED, "#eee"))))
         st.info(sa.justification)
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        _section("💬 Communication Signal")
         cs = r.communication_signal
-        sc, sb = SIGNAL_COLORS.get(cs.communication_signal, (TEXT_MUTED, "#eee"))
-        st.markdown(
-            f"{_badge(cs.communication_signal, sc, sb)}"
-            f"&nbsp;&nbsp;<span style='color:{TEXT};font-size:17px;'>"
-            f"CV Quality Score: <b>{cs.cv_quality_score}/100</b></span>",
-            unsafe_allow_html=True
-        )
+        html(badge(cs.communication_signal, *LEVEL.get(cs.communication_signal, (TEXT_MUTED, "#eee")))
+             + f"&nbsp;&nbsp;<span style='color:{TEXT};font-size:17px;'>CV quality: <b>{cs.cv_quality_score}/100</b></span>")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ── Stack Compatibility ───────────────────────────────────────────────────
-    _section("🛠️ Stack Compatibility")
-
+    section("Required skills")
     score = r.stack_compatibility.overall_compatibility_score
-    score_color = GREEN_FG if score >= 70 else AMBER_FG if score >= 40 else RED_FG
-    st.markdown(
-        f"<span style='color:{TEXT};font-size:18px;'>Overall Compatibility Score: "
-        f"<span style='font-size:26px;font-weight:700;color:{score_color};'>{score}/100</span></span>",
-        unsafe_allow_html=True
-    )
-    st.progress(score / 100)
-    st.markdown("<br>", unsafe_allow_html=True)
-
+    st.progress(score / 100, text=f"Skill match {score}/100")
     for item in r.stack_compatibility.breakdown:
-        icon_s, col_s, bg_s = SKILL_STYLES.get(item.candidate_status, ("•", TEXT_MUTED, "#eee"))
-        with st.container():
-            c1, c2, c3 = st.columns([2, 1, 3])
-            c1.markdown(
-                f"<span style='color:{TEXT};font-size:17px;font-weight:600;'>{item.required_skill}</span>",
-                unsafe_allow_html=True
-            )
-            c2.markdown(f"{_badge(f'{icon_s} {item.candidate_status}', col_s, bg_s)}", unsafe_allow_html=True)
-            c3.markdown(
-                f"<span style='color:{TEXT_MUTED};font-size:16px;'>{item.evidence or '—'}</span>",
-                unsafe_allow_html=True
-            )
-        st.markdown("<hr style='margin:6px 0;border-color:#c8cdd6;'>", unsafe_allow_html=True)
+        icon, fg, bg = SKILL.get(item.candidate_status, ("•", TEXT_MUTED, "#eee"))
+        c1, c2, c3 = st.columns([2, 1, 3])
+        c1.markdown(f"**{e(item.required_skill)}**")
+        c2.markdown(badge(f"{icon} {item.candidate_status}", fg, bg), unsafe_allow_html=True)
+        c3.markdown(f"<span style='color:{TEXT_MUTED};font-size:16px;'>{e(item.evidence)}</span>", unsafe_allow_html=True)
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ── Row 2: Career Trajectory + Compensation ───────────────────────────────
     col_ct, col_comp = st.columns(2)
-
     with col_ct:
-        _section("📊 Career Trajectory")
+        section("Career trajectory")
         ct = r.career_trajectory
-        trend_icon = TREND_ICON.get(ct.trend, "")
-        avg = f"{round(ct.avg_tenure_months)} months/role" if ct.avg_tenure_months else "—"
-        st.markdown(f"<span style='color:{TEXT};font-size:17px;'>**Trend:** {trend_icon} {ct.trend}</span>", unsafe_allow_html=True)
-        st.markdown(f"<span style='color:{TEXT};font-size:17px;'>**Avg Tenure:** {avg}</span>", unsafe_allow_html=True)
-        st.markdown(f"<span style='color:{TEXT};font-size:17px;'>**Job Hopper:** {'⚠️ Yes' if ct.job_hopper_flag else '✅ No'}</span>", unsafe_allow_html=True)
-        st.markdown(f"<span style='color:{TEXT};font-size:17px;'>**Industry Match Score:** {ct.industry_match_score}/100</span>", unsafe_allow_html=True)
+        kv("Trend", ct.trend)
+        kv("Average tenure", f"{round(ct.avg_tenure_months)} months" if ct.avg_tenure_months else None)
+        kv("Job hopping", "Yes" if ct.job_hopper_flag else "No")
+        kv("Industry match", f"{ct.industry_match_score}/100")
         if ct.industries_worked_in:
-            st.markdown(f"<span style='color:{TEXT};font-size:17px;'>**Industries:**</span>", unsafe_allow_html=True)
-            _pill_list(ct.industries_worked_in, BLUE_FG, BLUE_BG)
-
+            kv("Industries", ", ".join(ct.industries_worked_in))
     with col_comp:
-        _section("💰 Compensation Signal")
+        section("Compensation signal")
         comp = r.compensation_signal
         if comp.estimated_min or comp.estimated_max:
             lo = f"{comp.estimated_min:,.0f}" if comp.estimated_min else "?"
             hi = f"{comp.estimated_max:,.0f}" if comp.estimated_max else "?"
-            st.markdown(
-                f"<span style='color:{TEXT};font-size:17px;'>Estimated Range:<br>"
-                f"<span style='font-size:22px;font-weight:700;color:{TEXT};'>{comp.currency} {lo} – {hi}</span></span>",
-                unsafe_allow_html=True
-            )
+            kv("Estimated range", f"{comp.currency} {lo} – {hi}")
         else:
-            st.markdown(
-                f"<span style='color:{TEXT_MUTED};font-size:17px;'><i>Compensation data not available from CV.</i></span>",
-                unsafe_allow_html=True
-            )
-        st.markdown("<br>", unsafe_allow_html=True)
+            st.caption("Not enough information in the CV.")
         if comp.likely_above_budget:
-            st.warning("⚠️ Candidate is likely above budget.")
-        else:
-            st.success("✅ Candidate appears within budget range.")
+            st.warning("Likely above budget.")
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    section("Full evaluation")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Strengths**")
+        bullets(ev.strengths)
+        st.markdown("**Notable achievements**")
+        bullets(ev.notable_achievements or ["None noted."])
+    with c2:
+        st.markdown("**Gaps**")
+        bullets(ev.gaps)
+        st.markdown("**Red flags**")
+        bullets(ev.red_flags or ["None identified."])
 
-    # ── Full Evaluation ───────────────────────────────────────────────────────
-    _section("📋 Full Evaluation")
-    ev = r.full_evaluation
-
-    col_s, col_g = st.columns(2)
-    with col_s:
-        st.markdown(f"<span style='color:{TEXT};font-size:18px;font-weight:700;'>✅ Strengths</span>", unsafe_allow_html=True)
-        for s in ev.strengths:
-            st.markdown(f"- {s}")
-    with col_g:
-        st.markdown(f"<span style='color:{TEXT};font-size:18px;font-weight:700;'>⚠️ Gaps</span>", unsafe_allow_html=True)
-        for g in ev.gaps:
-            st.markdown(f"- {g}")
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    col_rf, col_na = st.columns(2)
-    with col_rf:
-        st.markdown(f"<span style='color:{TEXT};font-size:18px;font-weight:700;'>🚩 Red Flags</span>", unsafe_allow_html=True)
-        if ev.red_flags:
-            for rf in ev.red_flags:
-                st.markdown(f"- {rf}")
-        else:
-            st.markdown("*None identified.*")
-    with col_na:
-        st.markdown(f"<span style='color:{TEXT};font-size:18px;font-weight:700;'>🏆 Notable Achievements</span>", unsafe_allow_html=True)
-        if ev.notable_achievements:
-            for na in ev.notable_achievements:
-                st.markdown(f"- {na}")
-        else:
-            st.markdown("*None noted.*")
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown(
-        f"<span style='color:{TEXT};font-size:17px;'>🤝 <b>Cultural Fit Indicators:</b> {ev.cultural_fit_indicators}</span>",
-        unsafe_allow_html=True
-    )
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ── Hiring recommendation banner ──────────────────────────────────────────
-    hr_color, hr_bg = HIRE_STYLES.get(ev.hiring_recommendation, (TEXT_MUTED, "#eee"))
-    st.markdown(
-        f'<div style="background:{hr_bg};border-left:6px solid {hr_color};'
-        f'padding:20px 24px;border-radius:10px;margin-bottom:16px;">'
-        f'<p style="margin:0 0 6px;font-size:14px;color:{TEXT_MUTED};font-weight:700;'
-        f'text-transform:uppercase;letter-spacing:.07em;">Hiring Recommendation</p>'
-        f'<p style="margin:0 0 10px;font-size:24px;font-weight:700;color:{hr_color};">{ev.hiring_recommendation}</p>'
-        f'<p style="margin:0;font-size:17px;color:{TEXT};line-height:1.6;">{ev.recommendation_rationale}</p>'
-        f'</div>',
-        unsafe_allow_html=True
-    )
-    st.markdown(
-        f"<span style='color:{TEXT};font-size:18px;'>Final Fit Score: "
-        f"<span style='font-size:28px;font-weight:700;color:{hr_color};'>{ev.final_fit_score}/100</span></span>",
-        unsafe_allow_html=True
-    )
-
-    st.markdown("<br><br>", unsafe_allow_html=True)
-
-    # ── Recruiter Decision ────────────────────────────────────────────────────
-    _section("📌 Recruiter Decision")
-
-    col_a, col_s2, col_r = st.columns(3)
-    with col_a:
-        if st.button("✅  Approve", use_container_width=True, type="primary"):
-            st.session_state['recruiter_decision'] = 'Approved'
-    with col_s2:
-        if st.button("⭐  Shortlist", use_container_width=True):
-            st.session_state['recruiter_decision'] = 'Shortlisted'
-    with col_r:
-        if st.button("❌  Reject", use_container_width=True):
-            st.session_state['recruiter_decision'] = 'Rejected'
-
-    decision = st.session_state.get('recruiter_decision')
-    if decision:
-        decision_styles = {
-            'Approved':    (GREEN_FG, GREEN_BG, "✅"),
-            'Shortlisted': (BLUE_FG,  BLUE_BG,  "⭐"),
-            'Rejected':    (RED_FG,   RED_BG,   "❌"),
-        }
-        dc, db, di = decision_styles[decision]
-        st.markdown(
-            f'<div style="background:{db};border-left:6px solid {dc};padding:16px 24px;'
-            f'border-radius:10px;margin-top:14px;">'
-            f'<span style="color:{dc};font-weight:700;font-size:18px;">'
-            f'{di} {candidate_name} has been marked as <u>{decision}</u>.</span>'
-            f'</div>',
-            unsafe_allow_html=True
-        )
+    st.caption(f"{res.provider} · {res.model} · {res.latency_ms / 1000:.1f}s · "
+               f"{res.usage.input_tokens + res.usage.output_tokens} tokens"
+               + (f" · ${res.usage.cost_usd:.4f}" if res.usage.cost_usd is not None else "")
+               + (" · saved" if res.id else " · not stored"))
