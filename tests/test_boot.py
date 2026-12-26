@@ -49,3 +49,9 @@ def test_known_providers_build_without_keys():
 
     for name in ("groq", "mistral", "ollama"):
         assert LLMFactory(Settings(LLM_PROVIDER=name, GROQ_API_KEY="x", MISTRAL_API_KEY="x")).return_provider()
+
+
+def test_retired_groq_model_is_mapped_to_its_replacement():
+    from config.config import Settings
+
+    assert Settings(GROQ_MODEL="meta-llama/llama-4-scout-17b-16e-instruct").GROQ_MODEL == "qwen/qwen3.8-27b"

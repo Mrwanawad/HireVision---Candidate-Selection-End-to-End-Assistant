@@ -7,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 # Streamlit Community Cloud checks the repo out under /mount/src: that deployment is the public demo.
+# Provider-retired model ids and their replacement, so an old .env or host secret keeps working.
+RETIRED_MODELS = {"meta-llama/llama-4-scout-17b-16e-instruct": "qwen/qwen3.8-27b"}  # Groq, 2026-07-17
 ON_STREAMLIT_CLOUD = str(Path(__file__).resolve()).startswith("/mount/src/")
 
 
@@ -30,7 +32,7 @@ class Settings(BaseSettings):
     MISTRAL_MODEL: str = "mistral-small-latest"
     MISTRAL_API_KEY: str = ""
 
-    GROQ_MODEL: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    GROQ_MODEL: str = "qwen/qwen3.8-27b"  # vision + JSON mode
     GROQ_API_KEY: str = ""
 
     OLLAMA_MODEL: str = "gemma3"
@@ -65,6 +67,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _demo_defaults(self):
+        self.GROQ_MODEL = RETIRED_MODELS.get(self.GROQ_MODEL, self.GROQ_MODEL)
         # The public demo always has a daily cap, even if nobody set one in the host's secrets.
         if self.DEMO_MODE and not self.DAILY_ANALYSIS_LIMIT:
             self.DAILY_ANALYSIS_LIMIT = 300

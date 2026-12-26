@@ -79,7 +79,7 @@ A response looks like this (trimmed):
   "evidence": [{"text": "Built the usage ingestion API in FastAPI, ...", "supports": "final_fit_score", "verified": true}],
   "evidence_verified_ratio": 1.0,
   "injection_flags": [],
-  "provider": "groq", "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+  "provider": "groq", "model": "qwen/qwen3.8-27b",
   "latency_ms": 2140, "usage": {"input_tokens": 4120, "output_tokens": 980, "cost_usd": 0.00079},
   "warnings": []
 }
@@ -150,7 +150,7 @@ All settings come from `.env` (see `.env.example`). Only the key for the provide
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LLM_PROVIDER` | `groq` | `groq`, `mistral` or `ollama` |
-| `GROQ_API_KEY`, `GROQ_MODEL` | – , `meta-llama/llama-4-scout-17b-16e-instruct` | Groq |
+| `GROQ_API_KEY`, `GROQ_MODEL` | – , `qwen/qwen3.8-27b` | Groq |
 | `MISTRAL_API_KEY`, `MISTRAL_MODEL` | – , `mistral-small-latest` | Mistral |
 | `OLLAMA_MODEL`, `OLLAMA_HOST` | `gemma3`, `http://localhost:11434` | Local models |
 | `LLM_FALLBACKS` | `[]` | e.g. `["mistral","ollama"]` |
