@@ -53,7 +53,8 @@ def parse_report(reply: LLMReply) -> LLMCandidateResponse:
     try:
         return LLMCandidateResponse.model_validate(data)
     except ValidationError as e:
-        raise InvalidLLMOutput(f"{reply.provider} returned JSON that does not match the schema.") from e
+        fields = ", ".join(".".join(map(str, err["loc"])) for err in e.errors()[:5])
+        raise InvalidLLMOutput(f"{reply.provider} returned JSON that does not match the schema ({fields}).") from e
 
 
 def provider_chain(primary: str | None = None) -> list[str]:

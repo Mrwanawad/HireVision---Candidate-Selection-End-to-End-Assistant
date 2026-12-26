@@ -39,16 +39,24 @@ class DocController(DataController):
         with fitz.open(stream=data, filetype="pdf") as pdf:
             for page in pdf:
                 page_rect = page.rect
+                # Light text is only hidden if nothing dark is drawn behind it (white-on-navy headers are fine).
+                dark_fills = [
+                    d["rect"] for d in page.get_drawings()
+                    if d.get("fill") and not _is_light(tuple(int(c * 255) for c in d["fill"][:3]))
+                ]
                 for block in page.get_text("dict")["blocks"]:
                     for line in block.get("lines", []):
                         seen, unseen = [], []
                         for span in line["spans"]:
                             c = span["color"]
                             rgb = ((c >> 16) & 255, (c >> 8) & 255, c & 255)
+                            box = fitz.Rect(span["bbox"])
+                            on_dark = any(r.contains(fitz.Point((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2))
+                                          for r in dark_fills)
                             invisible = (
-                                _is_light(rgb)
+                                (_is_light(rgb) and not on_dark)
                                 or span["size"] < MIN_VISIBLE_PT
-                                or not fitz.Rect(span["bbox"]).intersects(page_rect)
+                                or not box.intersects(page_rect)
                             )
                             (unseen if invisible else seen).append(span["text"])
                         if "".join(seen).strip():
