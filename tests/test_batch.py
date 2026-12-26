@@ -80,3 +80,10 @@ def test_batch_endpoint(llm):
     )
     assert r.status_code == 200, r.text
     assert [i["result"]["report"]["full_evaluation"]["final_fit_score"] for i in r.json()] == [80, 30]
+
+
+def test_demo_mode_always_has_a_daily_cap(monkeypatch):
+    from config.config import Settings
+
+    assert Settings(DEMO_MODE=True).DAILY_ANALYSIS_LIMIT == 300
+    assert Settings(DEMO_MODE=False).DAILY_ANALYSIS_LIMIT == 0
