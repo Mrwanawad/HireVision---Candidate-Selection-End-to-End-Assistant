@@ -1,402 +1,195 @@
 # HireVision
 
-**Live Demo:** [https://hirevision.streamlit.app](https://hirevision.streamlit.app)
+Score a CV against a job and see the exact CV lines behind every score.
 
-HireVision is an HR end-to-end AI assistant for evaluating candidate CVs against role requirements. It accepts PDF or image-based resumes, combines the extracted CV content with recruiter-provided job criteria, sends the result to a configured LLM provider, and returns a structured candidate screening report.
+HireVision reads a CV (PDF, DOCX, TXT or an image), compares it with the role you describe, and returns a
+structured screening report from an LLM (Groq, Mistral or a local Ollama model). Every score cites lines
+copied from the CV, and each quote is checked against the CV text before you see it. Text hidden in a CV
+to fool the model is stripped and flagged.
 
-[![Python](https://img.shields.io/badge/Python-3.12.5-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.136.1-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.57.0-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Pydantic](https://img.shields.io/badge/Pydantic-2.13.4-E92063?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
+**Live demo:** [hirevision.streamlit.app](https://hirevision.streamlit.app) · sample CVs built in · uploads are never stored
 
-## Tech Stack
+[![CI](https://github.com/Mrwanawad/HireVision---Candidate-Selection-End-to-End-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Mrwanawad/HireVision---Candidate-Selection-End-to-End-Assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-| Area | Technology |
-| --- | --- |
-| Language | Python 3.12.5 |
-| Backend API | FastAPI |
-| Frontend | Streamlit |
-| Data validation | Pydantic, Pydantic Settings |
-| LLM providers | Groq, Mistral AI, Ollama |
-| PDF processing | PyMuPDF / PyMuPDF4LLM |
-| Image processing | Pillow |
-| Configuration | `.env`, Streamlit secrets, Pydantic `BaseSettings` |
-| Packaging | `pyproject.toml`, `requirements.txt`, `uv.lock` |
-| Containerization | Docker |
-| Dev container | `.devcontainer/devcontainer.json` |
+## Quick start
 
-## Technologies & Tools
-
-- **FastAPI** exposes the HTTP API under `/api/v1`.
-- **Streamlit** provides the recruiter-facing upload and results interface.
-- **Groq, Mistral AI, and Ollama** are supported as interchangeable LLM backends.
-- **Pydantic** defines request and response schemas and sanitizes LLM output.
-- **Pydantic Settings** loads application settings from `.env`.
-- **PyMuPDF** extracts text from uploaded PDF files.
-- **Pillow** loads, resizes, converts, and compresses image CV uploads before LLM submission.
-- **json-repair** parses imperfect JSON returned by LLMs.
-- **Docker** provides a production container for the FastAPI service.
-- **VS Code Dev Containers / GitHub Codespaces** configuration is included for Streamlit development.
-
-No database, CI/CD pipeline, test runner configuration, or linter configuration is present in the repository at the time of writing.
-
-## Architecture & Design Patterns
-
-The codebase follows a layered, MVC-inspired structure:
-
-- **Routes layer**: FastAPI routers handle HTTP boundaries and delegate work.
-- **Controllers layer**: File type detection, validation, PDF extraction, and image preparation.
-- **Schemas layer**: Prompt and provider-specific message builders.
-- **Models layer**: Pydantic input/output schemas for recruiter input and LLM response validation.
-- **Stores/providers layer**: LLM provider interface, concrete provider implementations, and provider factory.
-- **Streamlit layer**: UI workflow, user input collection, and result rendering.
-
-Inferred design patterns:
-
-- **Strategy Pattern**: Groq, Mistral, and Ollama implement a shared `LLMInterface` contract.
-- **Factory Pattern**: `LLMFactory` selects the configured provider from application settings.
-- **Builder Pattern**: `PDFSchemaBuilder` and `IMGSchemaBuilder` construct LLM message payloads for different input types.
-- **Dependency Injection via Configuration**: runtime behavior is controlled by `.env` or Streamlit secrets.
-- **Schema-first validation**: Pydantic models define accepted recruiter input and expected LLM output.
-
-## Features
-
-- Upload candidate CVs through a Streamlit interface.
-- Accept PDF and image CV formats based on configured MIME types.
-- Detect whether an uploaded file should be processed as a document or image.
-- Extract text from PDF resumes.
-- Convert uploaded images to compressed JPEG bytes and base64 strings for multimodal LLM calls.
-- Collect recruiter requirements:
-  - target seniority
-  - years of experience
-  - job role
-  - required skills
-  - job description
-- Build structured prompts using a detailed HR evaluation system prompt.
-- Route analysis to Groq, Mistral AI, or Ollama based on `LLM_PROVIDER`.
-- Parse LLM JSON responses with `json-repair`.
-- Validate and normalize candidate screening output with Pydantic.
-- Render a recruiter-friendly results page with:
-  - screening verdict
-  - one-line candidate summary
-  - candidate overview
-  - seniority assessment
-  - skill compatibility breakdown
-  - career trajectory
-  - compensation signal
-  - communication signal
-  - strengths, gaps, red flags, and notable achievements
-  - final hiring recommendation and fit score
-- Allow recruiter decision marking in the UI: Approve, Shortlist, or Reject.
-- Expose a FastAPI endpoint for programmatic CV analysis.
-- Include sample CV assets for local experimentation.
-- Include Docker and Dev Container configuration.
-
-## Key Packages & Dependencies
-
-| Package | Version | Purpose |
-| --- | --- | --- |
-| `fastapi` | `0.136.1` | Backend REST API framework. |
-| `streamlit` | `1.57.0` | Interactive frontend for uploading CVs and viewing results. |
-| `pydantic` | `2.13.4` | Request and response data validation. |
-| `pydantic-settings` | `2.14.1` | Environment-based settings management. |
-| `groq` | `1.2.0` | Groq LLM provider client. |
-| `mistralai` | `2.0.1` | Mistral AI provider client. |
-| `ollama` | `0.6.2` | Local Ollama model integration. |
-| `openai` | `2.36.0` | OpenAI-compatible client dependency included in project requirements. |
-| `pymupdf4llm` | `1.27.2.3` | PDF-to-LLM text extraction support. |
-| `python-dotenv` | `1.2.2` | `.env` loading support. |
-| `json-repair` | `0.59.4` | Repairs/parses imperfect JSON generated by LLMs. |
-| `colorama` | `0.4.6` | Colored terminal output in local provider test blocks. |
-| `ipykernel` | `7.2.0` | Jupyter kernel support for development. |
-| `ipywidgets` | `8.1.8` | Interactive widget support for notebooks. |
-
-The source code also imports `PIL.Image` from Pillow in `IMGController.py`. Pillow is required for image processing even though it is not declared directly in `requirements.txt`.
-
-## Project Structure
-
-```text
-HR-End-to-End-Assistant/
-├── .devcontainer/
-│   └── devcontainer.json            # VS Code/Codespaces development container configuration
-├── src/
-│   ├── .streamlit/
-│   │   ├── config.toml              # Streamlit theme and client/server options
-│   │   └── secrets.toml             # Local/Streamlit secrets file; do not commit real secrets
-│   ├── assets/
-│   │   ├── test-cvs-imgs/           # Sample image CVs
-│   │   └── test-cvs-pdf/            # Sample PDF CVs
-│   ├── config/
-│   │   └── config.py                # Pydantic settings loaded from `.env`
-│   ├── controllers/
-│   │   ├── DataController.py        # Shared file size/type helpers and file category detection
-│   │   └── data/
-│   │       ├── IMGController.py     # Image validation, resizing, JPEG conversion, base64 encoding
-│   │       └── PDFController.py     # Document validation and PDF text extraction
-│   ├── models/
-│   │   ├── Request.py               # Recruiter input schema
-│   │   └── Response.py              # Structured candidate evaluation schema and sanitizers
-│   ├── routes/
-│   │   ├── base.py                  # Root API metadata endpoint
-│   │   └── data.py                  # CV analysis endpoint
-│   ├── schemas/
-│   │   ├── system_prompt_schema.py  # HR evaluation system prompt
-│   │   └── messages_schemas/
-│   │       ├── IMGSchemaBuilder.py  # Multimodal image prompt/message builder
-│   │       └── PDFSchemaBuilder.py  # PDF text prompt/message builder
-│   ├── stores/
-│   │   ├── LLMFactory.py            # Provider selection based on configuration
-│   │   └── providers/
-│   │       ├── ProviderInterface.py # Abstract LLM provider interface
-│   │       ├── GroqProvider.py      # Groq implementation
-│   │       ├── MistralProvider.py   # Mistral AI implementation
-│   │       └── OllamaProvider.py    # Ollama implementation
-│   ├── streamlit-app/
-│   │   ├── app.py                   # Main Streamlit upload/input workflow
-│   │   ├── results_page.py          # Candidate evaluation results renderer
-│   │   └── ui/
-│   │       └── style.py             # Custom Streamlit CSS
-│   └── main.py                      # FastAPI application entrypoint
-├── .dockerignore                    # Docker build ignore rules
-├── .env.example                     # Example environment variables
-├── .gitignore                       # Git ignore rules
-├── .python-version                  # Python version pin
-├── Dockerfile                       # Multi-stage FastAPI production image
-├── LICENSE                          # Project license
-├── pyproject.toml                   # Python project metadata and dependencies
-├── README.md                        # Project documentation
-├── requirements.txt                 # pip dependency list
-└── uv.lock                          # uv lockfile
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Python `3.12.5` or compatible Python `3.12+`
-- `pip` or `uv`
-- At least one supported LLM backend:
-  - Groq API key
-  - Mistral API key
-  - local Ollama runtime with the configured model available
-
-### Installation
-
-Clone the repository:
+You need Python 3.12 and one provider key (a free [Groq key](https://console.groq.com/keys) is enough),
+or [Ollama](https://ollama.com) running locally.
 
 ```bash
-git clone https://github.com/Mrwanawad/HireVision---Candidate-Selection-End-to-End-Assistant.git
-cd HR-End-to-End-Assistant
-```
-
-Create and activate a virtual environment:
-
-```bash
+git clone https://github.com/Mrwanawad/HireVision---Candidate-Selection-End-to-End-Assistant.git HireVision
+cd HireVision
 python -m venv .venv
-```
-
-On Windows:
-
-```bat
-.venv\Scripts\activate.bat
-```
-
-On macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env                 # Windows: copy .env.example .env
+# put your key in .env: GROQ_API_KEY=...   (or LLM_PROVIDER=ollama)
 ```
 
-If image upload support fails because Pillow is missing, install it explicitly:
+Run the UI:
 
 ```bash
-pip install pillow
+streamlit run src/streamlit-app/app.py          # http://localhost:8501
 ```
 
-### Environment Variables
-
-Create a `.env` file from the example:
+Run the API:
 
 ```bash
-cp .env.example .env
+uvicorn main:app --app-dir src --reload         # http://localhost:8000/docs
 ```
 
-On Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Available settings from `.env.example` and `src/config/config.py`:
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `APP_NAME` | Application name displayed by the API. | `HR-End-to-End-Assistant` |
-| `APP_VERSION` | Application version. | `0.1` |
-| `LLM_PROVIDER` | Active provider: `groq`, `mistral`, or `ollama`. | `groq` |
-| `IMAGE_MAX_SIZE` | Maximum accepted image size in MB. | `10` |
-| `IMAGES_ALLOWED_TYPES` | Accepted image MIME types. | `["image/png","image/jpg","image/jpeg"]` |
-| `FILE_MAX_SIZE` | Configured maximum file size in MB. | `100` |
-| `FILE_ALLOWED_TYPES` | Accepted document MIME types. | `["text/plain","application/pdf","application/docx"]` |
-| `MISTRAL_MODEL` | Mistral model name. | `mistral-small-latest` |
-| `MISTRAL_API_KEY` | Mistral API key. | `YOUR-MISTRAL-API-KEY` |
-| `OLLAMA_MODEL` | Ollama model name. | `gemma3` |
-| `GROQ_MODEL` | Groq model name. | `meta-llama/llama-4-scout-17b-16e-instruct` |
-| `GROQ_API_KEY` | Groq API key. | `YOUR-GROQ-API-KEY` |
-
-For Streamlit Cloud or local Streamlit secrets, mirror the required values in `src/.streamlit/secrets.toml`. Do not commit real API keys.
-
-## Running Locally
-
-### FastAPI backend
-
-Run from the repository root:
+Or everything in Docker (API, UI and Postgres for saved results):
 
 ```bash
-uvicorn src.main:app --reload
+docker compose up --build                       # UI :8501, API :8000
 ```
 
-API docs are available at:
-
-```text
-http://localhost:8000/docs
-```
-
-### Streamlit app
-
-Run from the repository root:
+## Using the API
 
 ```bash
-streamlit run src/streamlit-app/app.py
+curl -X POST http://localhost:8000/api/v1/analyze \
+  -F "file=@src/assets/samples/cv1_backend_laravel.pdf" \
+  -F 'user_entries={"seniority":"Senior","years_of_exp":5,"job_role":"Backend Engineer","required_skills":["Python","FastAPI","PostgreSQL"],"job_description":"Build and run backend APIs."}'
 ```
 
-The app usually opens at:
-
-```text
-http://localhost:8501
-```
-
-### Docker
-
-Build the image:
-
-```bash
-docker build -t hirevision .
-```
-
-Run the API container:
-
-```bash
-docker run -p 8000:8000 --env-file .env hirevision
-```
-
-## Scripts & Commands
-
-There are no package scripts or Makefile targets in the repository. Common commands are:
-
-| Command | Purpose |
+| Endpoint | What it does |
 | --- | --- |
-| `pip install -r requirements.txt` | Install Python dependencies. |
-| `uvicorn src.main:app --reload` | Run the FastAPI backend locally. |
-| `streamlit run src/streamlit-app/app.py` | Run the Streamlit frontend locally. |
-| `python -m compileall -q src` | Compile-check Python source files. |
-| `docker build -t hirevision .` | Build the Docker image. |
-| `docker run -p 8000:8000 --env-file .env hirevision` | Run the containerized API. |
+| `POST /api/v1/analyze` | One CV (multipart `file` + `user_entries` JSON in the body) → report, evidence, flags, latency, tokens, cost |
+| `POST /api/v1/analyze/batch` | Up to 20 CVs (`files`) for one job, scored 3 at a time, ranked best first |
+| `GET /api/v1/analyses`, `GET /api/v1/analyses/{id}` | Saved results, when `DATABASE_URL` is set |
+| `GET /health` | Liveness check used by Docker |
 
-## API Overview
+Errors are plain HTTP: 400 bad input, 413 too large, 415 unsupported type, 429 rate limited (with
+`Retry-After`), 502 unusable model output, 503 no provider available.
 
-Base API prefix:
-
-```text
-/api/v1
-```
-
-### `GET /api/v1/`
-
-Returns basic application metadata:
+A response looks like this (trimmed):
 
 ```json
 {
-  "APP Name": "HR-End-to-End-Assistant",
-  "APP Version": "0.1",
-  "Currently Serving LLM": "groq"
-}
-```
-
-### `POST /api/v1/analyze`
-
-Analyzes an uploaded CV against recruiter-provided role requirements.
-
-Request inputs:
-
-- `user_entries`: stringified JSON matching the `UserEntries` schema.
-- `file`: uploaded CV file.
-
-Example `user_entries`:
-
-```json
-{
-  "seniority": "Senior",
-  "years_of_exp": 5,
-  "job_role": "Backend Engineer",
-  "required_skills": ["Python", "FastAPI", "PostgreSQL"],
-  "job_description": "Build and maintain backend APIs for HR automation workflows."
-}
-```
-
-Successful response shape:
-
-```json
-{
-  "Analyzed CV": {
+  "report": {
     "screening_verdict": "Standard",
-    "one_line_summary": "...",
-    "candidate_overview": {},
-    "seniority_assessment": {},
-    "stack_compatibility": {},
-    "career_trajectory": {},
-    "compensation_signal": {},
-    "communication_signal": {},
-    "full_evaluation": {}
-  }
+    "full_evaluation": {
+      "final_fit_score": 72,
+      "hiring_recommendation": "Hire",
+      "score_evidence": ["Built the usage ingestion API in FastAPI, processing 40M events/day into PostgreSQL"]
+    },
+    "stack_compatibility": {"overall_compatibility_score": 80, "breakdown": [{"required_skill": "FastAPI", "candidate_status": "Matched", "evidence": "..."}]}
+  },
+  "evidence": [{"text": "Built the usage ingestion API in FastAPI, ...", "supports": "final_fit_score", "verified": true}],
+  "evidence_verified_ratio": 1.0,
+  "injection_flags": [],
+  "provider": "groq", "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+  "latency_ms": 2140, "usage": {"input_tokens": 4120, "output_tokens": 980, "cost_usd": 0.00079},
+  "warnings": []
 }
 ```
 
-The nested response is validated by `LLMCandidateResponse` in `src/models/Response.py`.
+## How it works
 
-## Current Implementation Notes
+```mermaid
+flowchart LR
+    UI[Streamlit UI] --> CORE
+    API[FastAPI /api/v1] --> CORE
+    subgraph CORE[services.analyzer]
+        direction TB
+        V[Validate file<br/>type, size] --> X[Extract visible text<br/>PDF · DOCX · TXT · image]
+        X --> G[Guard<br/>drop hidden text,<br/>flag instructions]
+        G --> P[Prompt<br/>CV wrapped as data]
+        P --> R[Rate limit · timeout ·<br/>retry 429/5xx · fallback]
+        R --> J[Validate JSON report]
+        J --> E[Check every quote<br/>against the CV]
+    end
+    R --> L1[Groq]
+    R --> L2[Mistral]
+    R --> L3[Ollama]
+    E --> DB[(Postgres<br/>optional)]
+    E --> LOG[JSON logs<br/>latency · tokens · cost]
+```
 
-- The Docker healthcheck currently targets `/health`, while the defined API root is `/api/v1/`.
-- PDF processing is implemented with PyMuPDF. Although some config/UI values mention TXT and DOCX, the implemented document parser is PDF-oriented.
-- Groq and Mistral providers parse JSON responses. Ollama currently streams raw text chunks.
-- The repository includes generated artifacts such as `__pycache__` and egg-info files in `src`; these are normally excluded from source control.
+- **One core, two front ends.** The API and the UI both call `services.analyzer`. Neither imports the other's framework.
+- **One provider contract.** Groq, Mistral and Ollama each implement `complete(Prompt) -> LLMReply`, use JSON
+  mode at temperature 0 with a fixed seed, and their output is validated into the same `AnalysisResult`.
+- **Resilience.** Each attempt has a timeout (`LLM_TIMEOUT_S`); only timeouts, dropped connections, 429 and
+  5xx are retried, with backoff (`LLM_MAX_RETRIES`); then the next provider in `LLM_FALLBACKS` is tried.
+- **Evidence.** The model must copy 2-5 CV lines behind the final score and one per matched skill. Each
+  quote is matched against the CV text (case, spacing and punctuation tolerant; numbers must match exactly).
+  Unfound quotes are marked and raise a warning.
+- **Prompt injection.** White, microscopic or off-page text in PDFs and hidden runs in DOCX are removed
+  before the model sees the CV, and reported. Visible lines addressed to the evaluator are flagged, and the
+  prompt treats the whole CV as data.
+- **Batches.** Up to `BATCH_MAX_FILES` CVs, `BATCH_CONCURRENCY` at a time. There is no queue or cache: the
+  provider's rate limit, not this server, is the bottleneck, so a worker would only add moving parts, and
+  caching an LLM judgement would hide how stable it is.
+- **Storage.** Off unless `DATABASE_URL` is set. Stores the CV's SHA-256, the criteria and the report, never
+  the file. The public demo runs with `DEMO_MODE=true`, which never stores anything.
 
-## Contributing
+## Does the scoring work?
 
-Contributions are welcome. To keep changes easy to review:
+Measured on 10 synthetic CVs × 3 real public job posts (Pump.co backend, Point72 ML, StockX frontend).
+Ground truth is a human's 1-5 label for each pair, given blind to the app's scores; no model wrote labels.
+Full method, raw runs and per-pair tables: [eval/RESULTS.md](eval/RESULTS.md).
 
-1. Create a focused branch for your change.
-2. Keep commits scoped and descriptive.
-3. Do not commit real API keys, `.env`, or Streamlit secrets.
-4. Update documentation when behavior or configuration changes.
-5. Run a basic compile check before opening a pull request:
+<!-- EVAL:START -->
+Results are being collected; see [eval/RESULTS.md](eval/RESULTS.md).
+<!-- EVAL:END -->
+
+Reproduce:
 
 ```bash
-python -m compileall -q src
+python eval/build.py                    # render CVs and variants to PDF
+streamlit run eval/label_app.py         # label pairs blind (1-5), writes eval/labels.csv
+python eval/run.py --suite all          # agreement, stability, bias, injection
+python eval/report.py                   # writes eval/RESULTS.md
+```
+
+## Configuration
+
+All settings come from `.env` (see `.env.example`). Only the key for the provider you use is required.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `groq` | `groq`, `mistral` or `ollama` |
+| `GROQ_API_KEY`, `GROQ_MODEL` | – , `meta-llama/llama-4-scout-17b-16e-instruct` | Groq |
+| `MISTRAL_API_KEY`, `MISTRAL_MODEL` | – , `mistral-small-latest` | Mistral |
+| `OLLAMA_MODEL`, `OLLAMA_HOST` | `gemma3`, `http://localhost:11434` | Local models |
+| `LLM_FALLBACKS` | `[]` | e.g. `["mistral","ollama"]` |
+| `LLM_TIMEOUT_S`, `LLM_MAX_RETRIES` | `60`, `2` | Per attempt |
+| `RATE_LIMIT_PER_MINUTE`, `DAILY_ANALYSIS_LIMIT` | `10`, `0` (off) | Per caller IP / global |
+| `FILE_MAX_SIZE`, `IMAGE_MAX_SIZE` | `10`, `10` | MB |
+| `BATCH_MAX_FILES`, `BATCH_CONCURRENCY` | `20`, `3` | Batch endpoint and UI |
+| `DATABASE_URL` | empty (off) | e.g. `postgresql+psycopg://user:pass@host:5432/db` |
+| `DEMO_MODE` | `false` | No storage, max 5 CVs per run |
+| `LLM_PRICES` | Groq/Mistral list prices | USD per 1M tokens, for cost logs |
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q                 # no network, no keys needed
+ruff check src tests eval
+```
+
+CI runs lint, the tests (with a real Postgres service), and builds the Docker image and checks it answers
+`/health`. Hosting options for an always-on demo are compared in [docs/hosting.md](docs/hosting.md).
+
+## Project layout
+
+```text
+src/
+  main.py                 FastAPI app, error mapping, /health
+  routes/                 /api/v1 endpoints
+  services/               analyzer (the core), resilience, ratelimit, guard, storage, logs
+  controllers/            file validation and text/image extraction
+  stores/providers/       Groq, Mistral, Ollama behind one interface
+  schemas/                system prompt and prompt builder
+  models/                 request, report and result schemas
+  streamlit-app/          recruiter UI
+  assets/samples/         synthetic sample CVs and sample jobs
+eval/                     dataset, labelling tool, runner, report
+tests/                    pytest suite (fakes for every provider)
 ```
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Author
-
-Mrwan Ibrahim
+MIT. See [LICENSE](LICENSE).
