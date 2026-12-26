@@ -1,5 +1,8 @@
+import os
+import sys
+
 import streamlit as st
-import os, sys
+
 _here = os.path.dirname(os.path.abspath(__file__))   # .../src/streamlit-app
 _src  = os.path.abspath(os.path.join(_here, ".."))   # .../src
 sys.path.insert(0, _src)
@@ -92,7 +95,7 @@ def _kv(key: str, value: str):
 
 def render_results_page():
     raw = st.session_state.analysis_response
-    u   = st.session_state.user_entries
+
 
     if raw is None:
         st.error("No analysis result found. Please go back and run the analysis.")
@@ -201,7 +204,7 @@ def render_results_page():
                 f"<span style='color:{TEXT_MUTED};font-size:16px;'>{item.evidence or '—'}</span>",
                 unsafe_allow_html=True
             )
-        st.markdown(f"<hr style='margin:6px 0;border-color:#c8cdd6;'>", unsafe_allow_html=True)
+        st.markdown("<hr style='margin:6px 0;border-color:#c8cdd6;'>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 

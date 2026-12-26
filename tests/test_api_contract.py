@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from fakes import VALID_REPORT
+from fastapi.testclient import TestClient
 from helpers import entries_json, make_pdf
 
 from stores.providers.ProviderInterface import LLMReply

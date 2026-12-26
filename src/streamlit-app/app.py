@@ -1,17 +1,18 @@
-import os, sys
+import os
+import sys
+
 _here = os.path.dirname(os.path.abspath(__file__))  
 _src  = os.path.abspath(os.path.join(_here, ".."));     sys.path.insert(0, _here);          sys.path.insert(0, _src)                        
 import streamlit as st;     st.set_page_config( page_title= 'HR-End-To-End-Assistant', layout= 'wide') # cd src && python -m streamlit run streamlit-app/app.py
 import asyncio
 from ui.style import apply_styles;          apply_styles()
-from controllers import CVFile, DataController, FileRejected
-from services.analyzer import analyze_cv
-from models import UserEntries, parse_skills
-import re
-from config.config import get_settings
+
 from results_page import render_results_page
 
-
+from config.config import get_settings
+from controllers import CVFile, DataController, FileRejected
+from models import UserEntries, parse_skills
+from services.analyzer import analyze_cv
 
 if 'page' not in st.session_state:
     st.session_state.page = 'main'
