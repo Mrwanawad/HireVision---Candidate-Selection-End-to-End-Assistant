@@ -67,7 +67,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _demo_defaults(self):
-        self.GROQ_MODEL = RETIRED_MODELS.get(self.GROQ_MODEL, self.GROQ_MODEL)
+        model = self.GROQ_MODEL.strip().strip('"').strip("'")
+        self.GROQ_MODEL = next((new for old, new in RETIRED_MODELS.items() if old.split("/")[-1] in model), model)
         # The public demo always has a daily cap, even if nobody set one in the host's secrets.
         if self.DEMO_MODE and not self.DAILY_ANALYSIS_LIMIT:
             self.DAILY_ANALYSIS_LIMIT = 300

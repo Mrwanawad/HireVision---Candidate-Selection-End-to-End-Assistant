@@ -76,6 +76,9 @@ if settings.DEMO_MODE:
         "Public demo. Uploaded CVs are processed in memory and never stored. "
         f"Up to {BATCH_LIMIT} CVs per run, {settings.RATE_LIMIT_PER_MINUTE} analyses a minute."
     )
+import time as _time
+
+st.sidebar.caption(f"Build {_time.strftime('%Y-%m-%d %H:%M', _time.gmtime(_src_version))} UTC")
 st.sidebar.markdown("Every score quotes the CV lines behind it, and each quote is checked against the CV.")
 
 # ── Job ─────────────────────────────────────────────────────────────────────
