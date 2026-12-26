@@ -11,7 +11,7 @@ Checked on 2026-12-26 against each provider's own docs:
 | Render free web service | No: spins down after 15 min idle, ~1 min cold start | Free; always-on Starter is paid | [render.com/docs/free](https://render.com/docs/free) |
 | Koyeb free instance | No: scales to zero after 1 h idle | Free; eco-micro 512 MB always-on ~$2.68/mo | [koyeb.com/docs/run-and-scale/scale-to-zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero) |
 | Hugging Face Spaces | Sleeps after 48 h idle on free CPU | Docker Spaces now need PRO ($9/mo) to create | [HF docs](https://huggingface.co/docs/hub/en/spaces-overview) |
-| **Fly.io, 1 × shared-cpu-1x 512 MB, always on** | **Yes** | **$3.69/mo list price**; Fly's Free plan includes $5 of usage a month once a card is added | [docs.fly.io/about/pricing](https://docs.fly.io/about/pricing), [fly.io/learn/paas-pricing-compared](https://fly.io/learn/paas-pricing-compared/) |
+| **Fly.io, 1 × shared-cpu-1x 512 MB, always on** | **Yes** | **~$3.69-4/mo list price** (Ashburn price; Frankfurt is similar); Fly's Free plan includes $5 of usage a month once a card is added | [docs.fly.io/about/pricing](https://docs.fly.io/about/pricing), [fly.io/learn/paas-pricing-compared](https://fly.io/learn/paas-pricing-compared/) |
 
 ## Recommendation: Fly.io, one always-on 512 MB machine
 
@@ -39,4 +39,6 @@ fly deploy
 ```
 
 Then point the README's live-demo link at `https://hirevision-demo.fly.dev` (or a custom domain).
-Keep the Streamlit Cloud app as a backup; it deploys from `main` and still works with the same entry point.
+Keep the Streamlit Cloud app as a backup; it deploys from `main` with the same entry point. If it stays the public demo, add `DEMO_MODE = "true"` and `DAILY_ANALYSIS_LIMIT = "300"` to its secrets: both default off.
+
+Measured: the image serving the UI idles at ~50 MB and peaks ~130 MB while preparing all six sample CVs, so 512 MB is enough.
