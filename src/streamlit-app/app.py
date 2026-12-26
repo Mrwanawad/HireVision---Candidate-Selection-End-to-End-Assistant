@@ -9,6 +9,7 @@ from schemas import build_img_messages_schema, build_pdf_messages_schema
 from models import UserEntries
 import re
 from stores import LLMFactory
+from config.config import get_settings
 from results_page import render_results_page
 
 
@@ -32,10 +33,10 @@ cell_2.markdown(  '<h1 style = "font-family:times new roman;margin-top: -60px; f
             unsafe_allow_html=True)
 
 st.sidebar.write( f'''<b style="font-size:120%" >Currently working provider: <i style="color:#D4622A;" >
-                 {st.secrets['LLM_PROVIDER'].upper()}</i> </b> ''', unsafe_allow_html=True )
+                 {get_settings().LLM_PROVIDER.upper()}</i> </b> ''', unsafe_allow_html=True )
 
 st.sidebar.write( f'''<hr><b style="font-size:120%" >Currently Serving Model: <i style="color:#D4622A;" >
-                 { st.secrets[  st.secrets['LLM_PROVIDER'].upper() + '_' + 'MODEL'  ] }</i> </b> ''', unsafe_allow_html=True )
+                 { getattr(get_settings(), get_settings().LLM_PROVIDER.upper() + '_MODEL', '') }</i> </b> ''', unsafe_allow_html=True )
 
 ent_1, ent_2, ent_3 = st.columns( 3 )
 ent_4, ent_5 = st.columns( 2 )
@@ -72,12 +73,11 @@ if analyze_btn:
         )
 
         provider = LLMFactory().return_provider()
-        provider.api_key = st.secrets['LLM_PROVIDER'].upper() + '_API_KEY'
 
         if DataController().get_data_type( cv ) == 'img':
-            messages = asyncio.run( build_img_messages_schema( img= cv, user_entries= user_entries, provider= st.secrets['LLM_PROVIDER'] ))
+            messages = asyncio.run( build_img_messages_schema( img= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
         elif DataController().get_data_type( cv ) == 'doc':
-            messages = asyncio.run( build_pdf_messages_schema( file= cv, user_entries= user_entries, provider= st.secrets['LLM_PROVIDER'] ))
+            messages = asyncio.run( build_pdf_messages_schema( file= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
 
         analysis_response = asyncio.run( provider.analyze_cv( messages= messages ))  # type: ignore
 

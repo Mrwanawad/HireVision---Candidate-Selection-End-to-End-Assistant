@@ -8,8 +8,8 @@ font                  = "times"
 baseFontSize          = 18
 
 [server]
-headless              = true   # put back to true
+headless              = true
 
 [client]
 showSidebarNavigation = false
-toolbarMode           = "auto"  # this is what fixed the Deploy button
+toolbarMode           = "auto"

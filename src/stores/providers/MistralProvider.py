@@ -3,7 +3,6 @@ import sys;
 from stores.providers.ProviderInterface import LLMInterface
 from mistralai.client import Mistral
 from config.config import get_settings
-from colorama import Fore
 from typing import List
 from models import UserEntries
 from schemas import build_img_messages_schema
@@ -40,23 +39,4 @@ class MistralAIProvider( LLMInterface ):
         )
         json_response = self.parse_json( response.choices[0].message.content )
         
-        return json_response              # type: ignore       
-                
-
-
-if __name__ == '__main__':
-    
-    mistral_clent = MistralAIProvider(
-        api_key= get_settings().MISTRAL_API_KEY,
-        model_id= get_settings().MISTRAL_MODEL
-    )   
-    
-    if not mistral_clent.api_key:
-        raise ValueError( 'API Key Not Set !' )
-    
-    generated_text = mistral_clent.generate_text(
-        system_prompt = 'Just Answer user QS !',
-        user_prompt= "Where's Alexandria Located ?"
-    ) 
-    
-    print( Fore.GREEN + f'Mistral Response: {generated_text}' + Fore.RESET )
+        return json_response              # type: ignore

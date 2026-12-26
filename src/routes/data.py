@@ -13,7 +13,6 @@ data_router = APIRouter(
     tags = [ 'api_v1' ]
 )
 
-llm_client = LLMFactory().return_provider()
 
 @data_router.post( '/analyze' )
 async def analyze_cv( user_entries: str, file: UploadFile, app_settings= Depends( get_settings ) ):
@@ -26,6 +25,7 @@ async def analyze_cv( user_entries: str, file: UploadFile, app_settings= Depends
             status_code= status.HTTP_400_BAD_REQUEST
         )
     
+    llm_client = LLMFactory().return_provider()
     file_type = DataController().get_data_type( file )
     
     if not file_type:
