@@ -3,7 +3,7 @@ import asyncio
 import time
 
 import json_repair
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from config.config import get_settings
 from controllers import CVFile, DataController, DocController, FileRejected, IMGController
@@ -13,7 +13,7 @@ from schemas import build_prompt
 from services import storage
 from services.guard import check_evidence, find_injections
 from services.logs import cost_usd, get_logger
-from services.ratelimit import get_limiter
+from services.ratelimit import RateLimited, get_limiter
 from services.resilience import AllProvidersFailed, complete_with_retries
 from stores.LLMFactory import LLMFactory, UnknownProviderError
 from stores.providers.ProviderInterface import LLMReply, Prompt, ProviderNotConfigured
@@ -136,3 +136,34 @@ async def analyze_cv(
     if len(chain) == 1 and last_exc is not None:
         raise last_exc
     raise AllProvidersFailed("Every LLM provider failed: " + "; ".join(errors))
+
+
+class BatchItem(BaseModel):
+    file_name: str
+    result: AnalysisResult | None = None
+    error: str | None = None
+
+
+async def analyze_many(
+    cvs: list[CVFile],
+    entries: UserEntries,
+    provider: str | None = None,
+    client_key: str | None = None,
+    store: bool = True,
+) -> list[BatchItem]:
+    """Score several CVs for one job, a few at a time, best match first. One bad file never sinks the batch."""
+    settings = get_settings()
+    limit = min(settings.BATCH_MAX_FILES, 5) if settings.DEMO_MODE else settings.BATCH_MAX_FILES
+    if len(cvs) > limit:
+        raise FileRejected(f"Up to {limit} CVs per batch.", 413)
+    gate = asyncio.Semaphore(max(1, settings.BATCH_CONCURRENCY))
+
+    async def one(cv: CVFile) -> BatchItem:
+        async with gate:
+            try:
+                return BatchItem(file_name=cv.name, result=await analyze_cv(cv, entries, provider, client_key, store))
+            except (FileRejected, RateLimited, AllProvidersFailed, InvalidLLMOutput, ProviderNotConfigured) as e:
+                return BatchItem(file_name=cv.name, error=str(e))
+
+    items = await asyncio.gather(*(one(cv) for cv in cvs))
+    return sorted(items, key=lambda i: -(i.result.report.full_evaluation.final_fit_score if i.result else -1))

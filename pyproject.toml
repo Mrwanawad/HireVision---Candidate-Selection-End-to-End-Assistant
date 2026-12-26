@@ -21,4 +21,4 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 # Streamlit entry scripts put src/ on sys.path before importing project modules.
-"src/streamlit-app/*" = ["E402", "E702", "I001"]
+"src/streamlit-app/*" = ["E402", "I001"]

@@ -1,0 +1,23 @@
+{
+  "Senior Backend Engineer (Python)": {
+    "seniority": "Senior",
+    "years_of_exp": 5,
+    "job_role": "Senior Backend Engineer",
+    "required_skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "AWS", "System Design"],
+    "job_description": "Own backend services for a B2B SaaS product: design REST APIs in Python (FastAPI), model data in PostgreSQL, run services in Docker on AWS, review code and mentor mid-level engineers. You will lead the design of new services and keep p95 latency and uptime targets."
+  },
+  "Data Scientist": {
+    "seniority": "Mid-Level",
+    "years_of_exp": 3,
+    "job_role": "Data Scientist",
+    "required_skills": ["Python", "SQL", "Machine Learning", "Statistics", "scikit-learn", "A/B Testing"],
+    "job_description": "Build and evaluate predictive models for pricing and churn, design A/B tests with product managers, and explain results to non-technical stakeholders. Work in Python and SQL; ship models with the ML engineering team."
+  },
+  "QA Automation Engineer": {
+    "seniority": "Mid-Level",
+    "years_of_exp": 3,
+    "job_role": "QA Automation Engineer",
+    "required_skills": ["C#", "Selenium", "Playwright", "API Testing", "CI/CD"],
+    "job_description": "Own the automated test suite for a web platform: UI tests with Selenium or Playwright in C#, API tests, and the CI pipeline that runs them on every pull request. Work with developers to make releases safe and fast."
+  }
+}

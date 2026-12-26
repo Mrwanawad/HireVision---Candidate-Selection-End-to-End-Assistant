@@ -48,7 +48,8 @@ def get_engine(url: str):
 
 
 def enabled() -> bool:
-    return bool(get_settings().DATABASE_URL)
+    s = get_settings()
+    return bool(s.DATABASE_URL) and not s.DEMO_MODE
 
 
 def save_result(cv_bytes: bytes, entries: UserEntries, result: AnalysisResult) -> str | None:

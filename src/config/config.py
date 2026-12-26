@@ -46,6 +46,13 @@ class Settings(BaseSettings):
     # Example: postgresql+psycopg://hirevision:hirevision@localhost:5432/hirevision
     DATABASE_URL: str = ""
 
+    # Many CVs at once: processed concurrently, bounded so provider rate limits are respected.
+    BATCH_MAX_FILES: int = 20
+    BATCH_CONCURRENCY: int = 3
+
+    # Public demo: never stores anything, shows sample CVs, caps files per batch.
+    DEMO_MODE: bool = False
+
     LOG_LEVEL: str = "INFO"
     # USD per 1M tokens (input, output). Check the provider pricing pages before relying on cost logs.
     LLM_PRICES: Dict[str, List[float]] = {
