@@ -24,6 +24,14 @@ from services.analyzer import analyze_many
 
 apply_styles()
 settings = get_settings()
+
+
+def visitor_ip() -> str:
+    """Real client IP behind a proxy (Fly, Streamlit Cloud), so one visitor can't use up everyone's limit."""
+    h = st.context.headers
+    forwarded = h.get("Fly-Client-IP") or (h.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return forwarded or st.context.ip_address or "local"
+
 SAMPLES = Path(_here).parent / "assets" / "samples"
 SAMPLE_JOBS = json.loads((SAMPLES / "jobs.json").read_text(encoding="utf-8"))
 SENIORITY = UserEntries.model_fields["seniority"].examples
@@ -104,7 +112,7 @@ if st.button("Analyze", type="primary"):
                           required_skills=parse_skills(skills_text), job_description=job_description)
     with st.spinner(f"Analyzing {len(cvs)} CV{'s' if len(cvs) > 1 else ''}…"):
         try:
-            items = asyncio.run(analyze_many(cvs, entries, client_key=st.context.ip_address or "local"))
+            items = asyncio.run(analyze_many(cvs, entries, client_key=visitor_ip()))
         except FileRejected as e:
             st.error(str(e))
             st.stop()
