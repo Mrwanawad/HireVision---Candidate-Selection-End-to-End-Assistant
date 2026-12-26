@@ -79,9 +79,13 @@ if analyze_btn:
         except FileRejected as e:
             st.error( str( e ) )
             st.stop()
+        except Exception as e:
+            st.error( f'Analysis failed: {e}' )
+            st.stop()
 
     # Store in session state and navigate to results
-    st.session_state.analysis_response = analysis_response
+    st.session_state.analysis_response = analysis_response.report
+    st.session_state.analysis_meta = analysis_response
     st.session_state.user_entries = user_entries
     st.session_state.page = 'results'
     st.rerun()

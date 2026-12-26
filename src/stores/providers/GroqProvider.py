@@ -1,45 +1,38 @@
-import os
-import sys;                                                         
-from stores.providers.ProviderInterface import LLMInterface
-from groq import Groq
-from config.config import get_settings
-from typing import List
-from models import UserEntries
-from schemas import build_img_messages_schema
+from groq import AsyncGroq
+
+from stores.providers.ProviderInterface import LLMInterface, LLMReply, Prompt, ProviderNotConfigured
 
 
-class GroqProvider( LLMInterface ):
-            
-    def __init__(self, api_key: str, model_id: str, input_max_chars: int = 1000, output_max_chars: int = 1000, ):
-        self.api_key = api_key
+class GroqProvider(LLMInterface):
+    name = "groq"
+
+    def __init__(self, api_key: str, model_id: str):
         self.model_id = model_id
-        self.client = Groq( api_key= self.api_key )
-        self.input_max_chars = input_max_chars
-        self.output_max_chars = output_max_chars
-        
-        
-    def set_generation_model(self, model_id):
-        self.model_id = model_id
-            
-            
-    def generate_text( self, system_prompt: str, user_prompt: str, max_output_tokens: int = 2048, temp: float = 0.0) : # type: ignore
-        
-        messages =  [
-            { 'role': 'system', 'content': system_prompt },
-            { 'role': 'user', 'content': user_prompt }
-        ]    
-        response = self.client.chat.completions.create( model= self.model_id, messages= messages,                 # type: ignore
-                                             max_tokens= max_output_tokens, temperature= temp )   
+        # Retries and timeouts are handled once, in services.analyzer, for every provider.
+        self.client = AsyncGroq(api_key=api_key, max_retries=0) if api_key else None
 
-        return response.choices[0].message.content         
-        
-    async def analyze_cv( self, messages: List, max_output_tokens: int = 2048, temp: float = 0.0 )  :         # type: ignore
-        response = self.client.chat.completions.create(
-            model= self.model_id,
-            messages= messages,
-            max_tokens= max_output_tokens,
-            temperature= temp
+    async def complete(self, prompt: Prompt, max_output_tokens: int = 4096, temp: float = 0.0) -> LLMReply:
+        if self.client is None:
+            raise ProviderNotConfigured("GROQ_API_KEY is not set.")
+        user: str | list = prompt.user_text
+        if prompt.image_b64:
+            user = [
+                {"type": "text", "text": prompt.user_text},
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{prompt.image_b64}"}},
+            ]
+        resp = await self.client.chat.completions.create(
+            model=self.model_id,
+            messages=[{"role": "system", "content": prompt.system}, {"role": "user", "content": user}],
+            max_tokens=max_output_tokens,
+            temperature=temp,
+            seed=7,
+            response_format={"type": "json_object"},
         )
-        json_response = self.parse_json( response.choices[0].message.content )
-        
-        return json_response              # type: ignore
+        usage = resp.usage
+        return LLMReply(
+            text=resp.choices[0].message.content or "",
+            provider=self.name,
+            model=self.model_id,
+            input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+            output_tokens=getattr(usage, "completion_tokens", 0) or 0,
+        )

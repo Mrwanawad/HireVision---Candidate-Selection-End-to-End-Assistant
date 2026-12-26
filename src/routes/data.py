@@ -2,14 +2,14 @@ from fastapi import APIRouter, Form, HTTPException, UploadFile, status
 from pydantic import ValidationError
 
 from controllers.DataController import CVFile
-from models import UserEntries
+from models import AnalysisResult, UserEntries
 from controllers import FileRejected
 from services.analyzer import analyze_cv
 
 data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
 
 
-@data_router.post("/analyze")
+@data_router.post("/analyze", response_model=AnalysisResult)
 async def analyze(
     file: UploadFile,
     user_entries: str = Form(..., description="JSON object matching the UserEntries schema"),
@@ -21,7 +21,6 @@ async def analyze(
 
     cv = CVFile(name=file.filename or "cv", content_type=file.content_type or "", data=await file.read())
     try:
-        response = await analyze_cv(cv, entries)
+        return await analyze_cv(cv, entries)
     except FileRejected as e:
         raise HTTPException(e.status_code, str(e)) from e
-    return {"Analyzed CV": response}

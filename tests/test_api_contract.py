@@ -1,21 +1,25 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from fakes import VALID_REPORT
 from helpers import entries_json, make_pdf
+
+from stores.providers.ProviderInterface import LLMReply
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeLLM:
     def __init__(self):
-        self.messages = None
+        self.prompt = None
 
-    async def analyze_cv(self, messages, **_):
-        self.messages = messages
-        return {"screening_verdict": "Standard"}
+    async def complete(self, prompt, **_):
+        self.prompt = prompt
+        return LLMReply(text=json.dumps(VALID_REPORT), provider="fake", model="fake-1")
 
 
 @pytest.fixture
@@ -47,7 +51,8 @@ def test_analyze_pdf_happy_path(client):
         files={"file": ("cv.pdf", make_pdf(), "application/pdf")},
     )
     assert r.status_code == 200, r.text
-    assert "Jane Doe" in client.fake.messages[-1]["content"]
+    assert "Jane Doe" in client.fake.prompt.user_text
+    assert r.json()["report"]["full_evaluation"]["final_fit_score"] == 78
 
 
 def test_bad_user_entries_is_400_not_500(client):
