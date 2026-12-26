@@ -1,0 +1,13 @@
+{
+  "id": "backend_pump",
+  "source_url": "https://job-boards.greenhouse.io/pumpcareers/jobs/5457861008",
+  "retrieved": "2026-12-26",
+  "company": "Pump.co",
+  "entries": {
+    "seniority": "Mid-Level",
+    "years_of_exp": 3,
+    "job_role": "Backend Engineer",
+    "required_skills": ["Python", "FastAPI", "PostgreSQL", "AWS", "Docker", "Kubernetes"],
+    "job_description": "Design, build, and maintain backend services that power the Pump platform (AI-powered cloud cost savings). Work with the team to define and scope new product features. Participate in code reviews and continuous improvement. Help extend internal tools, dev workflows, and CI/CD pipelines. Ensure system reliability, performance, and maintainability. Looking for: 3-15 years of professional backend engineering experience; proficiency in Python and familiarity with FastAPI or similar frameworks; experience with SQL databases (PostgreSQL); comfort working in a cloud environment (AWS preferred); familiarity with Docker and Kubernetes (nice to have); clear communication. Bonus: cloud billing/cost tooling, exposure to LLMs or AI integrations, NoSQL such as DynamoDB. 5 days a week in office, San Francisco."
+  }
+}

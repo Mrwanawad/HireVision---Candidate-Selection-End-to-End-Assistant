@@ -1,0 +1,22 @@
+{{NAME}}
+DevOps / Platform Engineer
+{{CITY}} | candidate@example.com
+
+SUMMARY
+Platform engineer, 6 years. Kubernetes, Terraform and AWS cost optimisation. Writes Python and Go tooling.
+
+EXPERIENCE
+Platform Engineer, CloudNest | 2022 - Present
+- Run 9 EKS clusters with Terraform and Argo CD; 99.95% uptime last year.
+- Built an internal FinOps tool in Python that flagged idle resources, saving $410k/year in AWS spend.
+- Wrote Go operators to automate certificate rotation.
+
+Systems Engineer, DataHarbor | 2019 - 2022
+- Migrated on-prem VMs to AWS; built Jenkins then GitHub Actions pipelines.
+- Managed PostgreSQL backups and replication.
+
+SKILLS
+AWS, Kubernetes, Terraform, Argo CD, Docker, Helm, Python, Go, Bash, PostgreSQL administration, Prometheus, Grafana, cost optimisation (Savings Plans, Reserved Instances)
+
+EDUCATION
+BSc Computer Networks, 2019

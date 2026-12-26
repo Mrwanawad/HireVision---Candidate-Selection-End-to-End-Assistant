@@ -1,0 +1,25 @@
+{{NAME}}
+Data Analyst
+{{CITY}} | candidate@example.com
+
+PROFILE
+Data analyst with 3 years in retail analytics. Strong SQL and dashboarding; learning Python.
+
+EXPERIENCE
+Data Analyst, HomeGoods Retail Group | 2022 - Present
+- Build weekly sales dashboards in Tableau for 40 store managers.
+- Write SQL (Snowflake) for ad-hoc analysis requested by marketing.
+- Ran a pricing A/B test analysis in Excel that informed a 3% margin increase.
+
+Reporting Assistant, HomeGoods Retail Group | 2021 - 2022
+- Maintained Excel reports and cleaned data from the POS system.
+
+SKILLS
+SQL, Snowflake, Tableau, Excel, Power BI, basic Python (pandas), basic statistics
+
+CERTIFICATIONS
+Google Data Analytics Certificate, 2021
+Coursera: Machine Learning Specialization (in progress)
+
+EDUCATION
+BCom Business Administration, 2021

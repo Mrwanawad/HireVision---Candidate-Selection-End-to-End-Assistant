@@ -1,88 +1,127 @@
-import os, sys
-_here = os.path.dirname(os.path.abspath(__file__))  
-_src  = os.path.abspath(os.path.join(_here, ".."));     sys.path.insert(0, _here);          sys.path.insert(0, _src)                        
-import streamlit as st;     st.set_page_config( page_title= 'HR-End-To-End-Assistant', layout= 'wide') # cd src && python -m streamlit run streamlit-app/app.py
+"""HireVision recruiter UI.  Run from the repo root:  streamlit run src/streamlit-app/app.py"""
+import os
+import sys
+
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [_here, os.path.abspath(os.path.join(_here, ".."))]
+
 import asyncio
-from ui.style import apply_styles;          apply_styles()
-from controllers.DataController import DataController
-from schemas import build_img_messages_schema, build_pdf_messages_schema
-from models import UserEntries
-import re
-from stores import LLMFactory
+import json
+from pathlib import Path
+
+import streamlit as st
+
+st.set_page_config(page_title="HireVision", layout="wide")
+
+from results_page import render_ranking, render_results_page
+from ui.style import apply_styles
+
 from config.config import get_settings
-from results_page import render_results_page
+from controllers import CVFile, DataController, FileRejected
+from controllers.DataController import EXTENSION_TYPES
+from models import UserEntries, parse_skills
+from services.analyzer import analyze_many
+
+apply_styles()
+settings = get_settings()
 
 
+def visitor_ip() -> str:
+    """Real client IP behind a proxy (Fly, Streamlit Cloud), so one visitor can't use up everyone's limit."""
+    h = st.context.headers
+    forwarded = h.get("Fly-Client-IP") or (h.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return forwarded or st.context.ip_address or "local"
 
-if 'page' not in st.session_state:
-    st.session_state.page = 'main'
-if 'analysis_response' not in st.session_state:
-    st.session_state.analysis_response = None
-if 'user_entries' not in st.session_state:
-    st.session_state.user_entries = None
+SAMPLES = Path(_here).parent / "assets" / "samples"
+SAMPLE_JOBS = json.loads((SAMPLES / "jobs.json").read_text(encoding="utf-8"))
+SENIORITY = UserEntries.model_fields["seniority"].examples
+BATCH_LIMIT = min(settings.BATCH_MAX_FILES, 5) if settings.DEMO_MODE else settings.BATCH_MAX_FILES
 
-if st.session_state.page == 'results':
+st.session_state.setdefault("page", "main")
+st.session_state.setdefault("batch", None)
+st.session_state.setdefault("selected", None)
+
+if st.session_state.page == "results":
     render_results_page()
     st.stop()
+if st.session_state.page == "ranking":
+    render_ranking()
+    st.stop()
 
+# ── Header ──────────────────────────────────────────────────────────────────
+c1, c2 = st.columns([2, 1])
+c1.markdown('<h1 style="font-family:Times New Roman;font-size:45px;margin-top:-60px;margin-left:-60px;">'
+            "<i>Candidate Selection Assistant</i></h1>", unsafe_allow_html=True)
+c2.markdown('<h1 style="font-family:Times New Roman;margin-top:-60px;font-size:57px;text-align:right">'
+            "HireVision</h1>", unsafe_allow_html=True)
 
-cell_1, cell_2 = st.columns( [ 2, 1 ] )
-cell_1.markdown(  '<h1 style = "font-family:times new roman; font-size:45px;margin-top: -60px;margin-left: -60px;text-align:left" ><i>Candidate Selection Assistant </i></h1>',
-            unsafe_allow_html=True)
-cell_2.markdown(  '<h1 style = "font-family:times new roman;margin-top: -60px; font-size:57px;text-align:right" >HireVision</h1>',
-            unsafe_allow_html=True)
+provider = settings.LLM_PROVIDER
+model = getattr(settings, f"{provider.upper()}_MODEL", "")
+st.sidebar.markdown(f"**Provider:** {provider.upper()}  \n**Model:** {model}")
+if settings.LLM_FALLBACKS:
+    st.sidebar.markdown("**Fallbacks:** " + ", ".join(settings.LLM_FALLBACKS))
+if settings.DEMO_MODE:
+    st.sidebar.info(
+        "Public demo. Uploaded CVs are processed in memory and never stored. "
+        f"Up to {BATCH_LIMIT} CVs per run, {settings.RATE_LIMIT_PER_MINUTE} analyses a minute."
+    )
+st.sidebar.markdown("Every score quotes the CV lines behind it, and each quote is checked against the CV.")
 
-st.sidebar.write( f'''<b style="font-size:120%" >Currently working provider: <i style="color:#D4622A;" >
-                 {get_settings().LLM_PROVIDER.upper()}</i> </b> ''', unsafe_allow_html=True )
+# ── Job ─────────────────────────────────────────────────────────────────────
+sample_job = st.selectbox("Start from a sample job (optional)", ["—", *SAMPLE_JOBS])
+job = SAMPLE_JOBS.get(sample_job, {})
+k = sample_job  # re-key the inputs so picking a sample refills them
 
-st.sidebar.write( f'''<hr><b style="font-size:120%" >Currently Serving Model: <i style="color:#D4622A;" >
-                 { getattr(get_settings(), get_settings().LLM_PROVIDER.upper() + '_MODEL', '') }</i> </b> ''', unsafe_allow_html=True )
+e1, e2, e3 = st.columns(3)
+seniority = e1.select_slider("Seniority", options=SENIORITY,
+                             value=job.get("seniority", "Mid-Level"), key=f"sen{k}")
+years_of_exp = e2.slider("Years of experience", 0, 19, value=job.get("years_of_exp", 3), key=f"yrs{k}")
+job_role = e3.text_input("Job role", value=job.get("job_role", ""), key=f"role{k}")
+e4, e5 = st.columns(2)
+skills_text = e4.text_area("Required skills", value=", ".join(job.get("required_skills", [])), key=f"sk{k}",
+                           help="Comma or new line separated, e.g. Python, Machine Learning, scikit-learn")
+job_description = e5.text_area("Job description", value=job.get("job_description", ""), key=f"jd{k}")
 
-ent_1, ent_2, ent_3 = st.columns( 3 )
-ent_4, ent_5 = st.columns( 2 )
+# ── CVs ─────────────────────────────────────────────────────────────────────
+uploads = st.file_uploader(f"Candidate CVs (up to {BATCH_LIMIT})", accept_multiple_files=True,
+                           type=[ext.lstrip(".") for ext in EXTENSION_TYPES])
+samples = sorted(p.name for p in SAMPLES.iterdir() if p.suffix.lower() in EXTENSION_TYPES)
+picked = st.multiselect("…or try sample CVs (synthetic)", samples)
 
-seniority = ent_1.select_slider( 'Candidate Seniority', options = UserEntries.model_fields['seniority'].examples ) # type: ignore
-years_of_exp = ent_2.slider( 'Years of Experience',
-                          min_value= UserEntries.model_fields['years_of_exp'].metadata[0].ge,
-                          max_value= UserEntries.model_fields['years_of_exp'].metadata[1].lt,)
+cvs = [CVFile(u.name, u.type or "", u.getvalue()) for u in uploads or []]
+cvs += [CVFile(name, EXTENSION_TYPES[Path(name).suffix.lower()], (SAMPLES / name).read_bytes()) for name in picked]
 
-job_role = ent_3 = ent_3.text_input( 'Job Role' )
-
-required_skills = ent_4.text_input( 'Required Skills', help= 'Seperate each skill with a space, comma or a new line !' ); required_skills = re.split(r'[\s,\-]+', required_skills)
-job_description = ent_5.text_area( 'Job Description' )
-
-cv = st.file_uploader( label= ' Upload The Candidate CV', type= [ 'PNG', 'JPG', 'JPEG', 'PDF', 'DOCX', 'TXT' ])
-
-if cv:
-    #st.write( cv.type )
-    if not DataController().get_data_type( cv ):
-        st.error( 'File Extension Not Supported !' )
+for cv in cvs:
+    try:
+        DataController().validate(cv)
+    except FileRejected as e:
+        st.error(f"{cv.name}: {e}")
         st.stop()
 
-analyze_btn = st.button( 'Analyze' )
-
-if analyze_btn:
-    if not cv:
-        st.warning( 'Please upload a CV before analyzing.' )
+if st.button("Analyze", type="primary"):
+    if not cvs:
+        st.warning("Upload a CV or pick a sample first.")
         st.stop()
+    if len(cvs) > BATCH_LIMIT:
+        st.warning(f"Up to {BATCH_LIMIT} CVs per run.")
+        st.stop()
+    if not job_role.strip():
+        st.warning("Add the job role.")
+        st.stop()
+    entries = UserEntries(seniority=seniority, years_of_exp=years_of_exp, job_role=job_role,
+                          required_skills=parse_skills(skills_text), job_description=job_description)
+    with st.spinner(f"Analyzing {len(cvs)} CV{'s' if len(cvs) > 1 else ''}…"):
+        try:
+            items = asyncio.run(analyze_many(cvs, entries, client_key=visitor_ip()))
+        except FileRejected as e:
+            st.error(str(e))
+            st.stop()
 
-    with st.spinner( 'Analyzing CV...' ):
-        user_entries = UserEntries(
-            seniority= seniority, years_of_exp= years_of_exp, job_role= job_role,
-            required_skills= required_skills, job_description= job_description  # type: ignore
-        )
-
-        provider = LLMFactory().return_provider()
-
-        if DataController().get_data_type( cv ) == 'img':
-            messages = asyncio.run( build_img_messages_schema( img= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
-        elif DataController().get_data_type( cv ) == 'doc':
-            messages = asyncio.run( build_pdf_messages_schema( file= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
-
-        analysis_response = asyncio.run( provider.analyze_cv( messages= messages ))  # type: ignore
-
-    # Store in session state and navigate to results
-    st.session_state.analysis_response = analysis_response
-    st.session_state.user_entries = user_entries
-    st.session_state.page = 'results'
+    st.session_state.batch = items
+    st.session_state.entries = entries
+    if len(items) == 1 and items[0].result:
+        st.session_state.selected = 0
+        st.session_state.page = "results"
+    else:
+        st.session_state.page = "ranking"
     st.rerun()

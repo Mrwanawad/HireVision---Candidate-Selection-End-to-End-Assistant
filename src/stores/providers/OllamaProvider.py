@@ -1,49 +1,30 @@
-import os
-import sys;
-from typing import List
-from models import UserEntries, LLMCandidateResponse
-from schemas import build_img_messages_schema                                            
-from stores.providers.ProviderInterface import LLMInterface
-import ollama
-from config.config import get_settings
+from ollama import AsyncClient
 
-class OllamaProvider( LLMInterface ):
-    
-    def __init__(self, model: str):
-        self.model= model
-    
-    def set_generation_model( self, model_id: str ):
-        pass
-    
-    def generate_text( self, system_prompt: str, user_prompt: str, max_output_tokens: int = 2048, temp: float = 0.0 )  :
-        messages =  [
-            { 'role': 'system', 'content': system_prompt },
-            { 'role': 'user', 'content': user_prompt }
-        ]    
-        response = ollama.chat( model= self.model, messages= messages,                 # type: ignore
-                                options= {
-                                   'num_ctx': max_output_tokens,
-                                   'temperature': temp
-                               }
-                                 )   
+from stores.providers.ProviderInterface import LLMInterface, LLMReply, Prompt
 
-        return response.message.content   
-    
-    
-    def analyze_cv(self, messages: List, max_output_tokens: int = 2048, temp: float = 0.0):
-        stream = ollama.chat(
-            model=self.model,
-            messages=messages,
-            options={
-                'num_ctx': max_output_tokens,
-                'temperature': temp
-            },
-            stream=True
+
+class OllamaProvider(LLMInterface):
+    name = "ollama"
+
+    def __init__(self, model: str, host: str = "http://localhost:11434"):
+        self.model_id = model
+        self.client = AsyncClient(host=host)
+
+    async def complete(self, prompt: Prompt, max_output_tokens: int = 4096, temp: float = 0.0) -> LLMReply:
+        user = {"role": "user", "content": prompt.user_text}
+        if prompt.image_b64:
+            user["images"] = [prompt.image_b64]
+        # One non-streamed call that returns the whole JSON, like the other providers.
+        resp = await self.client.chat(
+            model=self.model_id,
+            messages=[{"role": "system", "content": prompt.system}, user],
+            format="json",
+            options={"temperature": temp, "num_predict": max_output_tokens, "num_ctx": 16384, "seed": 7},
         )
-
-        def response_generator():
-            for chunk in stream:
-                if chunk.message.content:
-                    yield chunk.message.content
-
-        return response_generator()
+        return LLMReply(
+            text=resp.message.content or "",
+            provider=self.name,
+            model=self.model_id,
+            input_tokens=resp.prompt_eval_count or 0,
+            output_tokens=resp.eval_count or 0,
+        )

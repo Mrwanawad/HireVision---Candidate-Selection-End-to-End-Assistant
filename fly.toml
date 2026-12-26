@@ -1,0 +1,40 @@
+# Public demo on Fly.io: one always-on 512 MB machine running the Streamlit UI.
+# Not deployed automatically. To deploy (after approval):
+#   fly launch --no-deploy --copy-config --name hirevision-demo
+#   fly secrets set GROQ_API_KEY=...            # never commit keys
+#   fly deploy
+app = "hirevision-demo"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DEMO_MODE = "true"
+  LLM_PROVIDER = "groq"
+  RATE_LIMIT_PER_MINUTE = "6"
+  DAILY_ANALYSIS_LIMIT = "300"
+  DATABASE_URL = ""
+  LOG_LEVEL = "INFO"
+
+[processes]
+  app = "streamlit run src/streamlit-app/app.py --server.port 8080 --server.address 0.0.0.0"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"   # never sleeps: no "Zzzz" page for recruiters
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/_stcore/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

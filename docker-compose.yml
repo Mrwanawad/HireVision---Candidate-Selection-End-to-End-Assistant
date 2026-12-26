@@ -1,0 +1,44 @@
+# Full local stack: API on :8000, UI on :8501, Postgres for saved results.
+#   cp .env.example .env   # add at least one provider key
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hirevision
+      POSTGRES_PASSWORD: hirevision
+      POSTGRES_DB: hirevision
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hirevision"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://hirevision:hirevision@db:5432/hirevision
+      OLLAMA_HOST: http://host.docker.internal:11434
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "src/streamlit-app/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://hirevision:hirevision@db:5432/hirevision
+      OLLAMA_HOST: http://host.docker.internal:11434
+    ports: ["8501:8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

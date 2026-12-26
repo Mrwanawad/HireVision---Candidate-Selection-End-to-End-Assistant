@@ -11,3 +11,6 @@ ollama==0.6.2
 pymupdf==1.27.2.3
 pillow==12.3.0
 json-repair==0.59.4
+python-docx==1.2.0
+sqlalchemy==2.0.44
+psycopg[binary]==3.2.12

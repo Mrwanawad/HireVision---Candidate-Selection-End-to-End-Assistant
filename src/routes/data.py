@@ -1,60 +1,72 @@
-import os
-from fastapi import APIRouter, UploadFile, Depends, status
-from fastapi.responses import JSONResponse
-from config.config import get_settings
-from models import UserEntries, LLMCandidateResponse
-from controllers import DataController, IMGController, PDFController
-from stores.LLMFactory import LLMFactory
-from schemas import build_img_messages_schema, build_pdf_messages_schema
-from json_repair import loads
+import asyncio
 
-data_router = APIRouter(
-    prefix= '/api/v1',
-    tags = [ 'api_v1' ]
-)
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile, status
+from pydantic import ValidationError
+
+from controllers import FileRejected
+from controllers.DataController import CVFile
+from models import AnalysisResult, UserEntries
+from services import storage
+from services.analyzer import BatchItem, analyze_cv, analyze_many
+
+data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
 
 
-@data_router.post( '/analyze' )
-async def analyze_cv( user_entries: str, file: UploadFile, app_settings= Depends( get_settings ) ):
-    
+def client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@data_router.post("/analyze", response_model=AnalysisResult)
+async def analyze(
+    request: Request,
+    file: UploadFile,
+    user_entries: str = Form(..., description="JSON object matching the UserEntries schema"),
+):
     try:
-        user_entries = loads( user_entries )
-    except Exception as e:
-        return JSONResponse(
-            content= f'Invalid User Entries Format',
-            status_code= status.HTTP_400_BAD_REQUEST
-        )
-    
-    llm_client = LLMFactory().return_provider()
-    file_type = DataController().get_data_type( file )
-    
-    if not file_type:
-        return JSONResponse(
-            content= 'File Extension is not Supported !',
-            status_code= status.HTTP_400_BAD_REQUEST
-        )
-        
-    user_entries = UserEntries( **user_entries )    
-    
-    if file_type == 'doc':
-        messages = await build_pdf_messages_schema( file= file,
-                                  user_entries= user_entries,)
-        response = await llm_client.analyze_cv(
-            messages = messages
-        )
-        
-        return {
-            'Analyzed CV': response
-        }
+        entries = UserEntries.model_validate_json(user_entries)
+    except ValidationError as e:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Invalid user_entries: {e.errors()}") from e
 
-    elif file_type == 'img':
-        messages = await build_img_messages_schema( img= file, user_entries= user_entries )
-        response = await llm_client.analyze_cv( messages= messages )
-        return {
-            'Analyzed CV': response
-        }        
-    
-    
-    
-    
-      
+    cv = CVFile(name=file.filename or "cv", content_type=file.content_type or "", data=await file.read())
+    try:
+        return await analyze_cv(cv, entries, client_key=client_ip(request))
+    except FileRejected as e:
+        raise HTTPException(e.status_code, str(e)) from e
+
+
+@data_router.post("/analyze/batch", response_model=list[BatchItem])
+async def analyze_batch(
+    request: Request,
+    files: list[UploadFile],
+    user_entries: str = Form(..., description="JSON object matching the UserEntries schema"),
+):
+    """Score up to BATCH_MAX_FILES CVs against one job. Ranked best first; per-file errors are reported inline."""
+    try:
+        entries = UserEntries.model_validate_json(user_entries)
+    except ValidationError as e:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Invalid user_entries: {e.errors()}") from e
+    cvs = [CVFile(name=f.filename or "cv", content_type=f.content_type or "", data=await f.read()) for f in files]
+    try:
+        return await analyze_many(cvs, entries, client_key=client_ip(request))
+    except FileRejected as e:
+        raise HTTPException(e.status_code, str(e)) from e
+
+
+@data_router.get("/analyses")
+async def list_analyses(limit: int = 50):
+    if not storage.enabled():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Result storage is off (DATABASE_URL is not set).")
+    return await asyncio.to_thread(storage.list_results, min(limit, 200))
+
+
+@data_router.get("/analyses/{result_id}")
+async def get_analysis(result_id: str):
+    if not storage.enabled():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Result storage is off (DATABASE_URL is not set).")
+    row = await asyncio.to_thread(storage.get_result, result_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such analysis.")
+    return row

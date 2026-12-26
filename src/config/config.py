@@ -1,10 +1,13 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
+# Streamlit Community Cloud checks the repo out under /mount/src: that deployment is the public demo.
+ON_STREAMLIT_CLOUD = str(Path(__file__).resolve()).startswith("/mount/src/")
 
 
 class Settings(BaseSettings):
@@ -32,6 +35,40 @@ class Settings(BaseSettings):
 
     OLLAMA_MODEL: str = "gemma3"
     OLLAMA_HOST: str = "http://localhost:11434"
+
+    # Resilience: per-attempt timeout, retries on temporary errors only, then the next provider.
+    LLM_TIMEOUT_S: float = 60
+    LLM_MAX_RETRIES: int = 2
+    LLM_FALLBACKS: List[str] = []  # e.g. ["mistral", "ollama"]
+
+    # Abuse protection. 0 disables a limit.
+    RATE_LIMIT_PER_MINUTE: int = 10
+    DAILY_ANALYSIS_LIMIT: int = 0
+
+    # Saved results. Empty DATABASE_URL = nothing is stored (the public demo runs this way).
+    # Example: postgresql+psycopg://hirevision:hirevision@localhost:5432/hirevision
+    DATABASE_URL: str = ""
+
+    # Many CVs at once: processed concurrently, bounded so provider rate limits are respected.
+    BATCH_MAX_FILES: int = 20
+    BATCH_CONCURRENCY: int = 3
+
+    # Public demo: never stores anything, shows sample CVs, caps files per batch.
+    DEMO_MODE: bool = ON_STREAMLIT_CLOUD
+
+    LOG_LEVEL: str = "INFO"
+    # USD per 1M tokens (input, output). Check the provider pricing pages before relying on cost logs.
+    LLM_PRICES: Dict[str, List[float]] = {
+        "meta-llama/llama-4-scout-17b-16e-instruct": [0.11, 0.34],
+        "mistral-small-latest": [0.15, 0.60],
+    }
+
+    @model_validator(mode="after")
+    def _demo_defaults(self):
+        # The public demo always has a daily cap, even if nobody set one in the host's secrets.
+        if self.DEMO_MODE and not self.DAILY_ANALYSIS_LIMIT:
+            self.DAILY_ANALYSIS_LIMIT = 300
+        return self
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH if ENV_PATH.exists() else None,

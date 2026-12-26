@@ -1,5 +1,6 @@
+from typing import List, Literal, Optional
+
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import Literal, List, Optional
 
 
 class CandidateOverview(BaseModel):
@@ -49,7 +50,7 @@ class SeniorityAssessment(BaseModel):
 class SkillBreakdownItem(BaseModel):
     required_skill: str
     candidate_status: Literal["Matched", "Partial", "Missing"]
-    evidence: Optional[str] = Field(None, description="Quote or reference from CV")
+    evidence: Optional[str] = Field(None, description="Exact line copied verbatim from the CV, or null if Missing")
 
     @field_validator("candidate_status", mode="before")
     @classmethod
@@ -166,6 +167,10 @@ class FullEvaluation(BaseModel):
     hiring_recommendation: Literal["Strong Hire", "Hire", "Conditional Hire", "No Hire"]
     recommendation_rationale: str = Field(..., description="3-4 sentence professional summary")
     final_fit_score: int = Field(..., ge=0, le=100)
+    score_evidence: List[str] = Field(
+        default_factory=list,
+        description="2-5 lines copied verbatim from the CV that most drive final_fit_score",
+    )
 
     @field_validator("hiring_recommendation", mode="before")
     @classmethod
@@ -180,7 +185,7 @@ class FullEvaluation(BaseModel):
         except (TypeError, ValueError):
             return 0
 
-    @field_validator("strengths", "gaps", "red_flags", "notable_achievements", mode="before")
+    @field_validator("strengths", "gaps", "red_flags", "notable_achievements", "score_evidence", mode="before")
     @classmethod
     def coerce_str_lists(cls, v):
         if not isinstance(v, list):

@@ -1,0 +1,26 @@
+{{NAME}}
+Junior Web Developer
+{{CITY}} | candidate@example.com
+
+SUMMARY
+Bootcamp graduate with 1 year of experience building websites with Vue.js and plain JavaScript.
+
+EXPERIENCE
+Web Developer, Bright Pixel Agency | Jan 2025 - Present
+- Build marketing sites for small businesses in Vue 3 and Tailwind CSS.
+- Connect contact forms to a REST API written by a colleague.
+- Fix CSS layout bugs reported by clients.
+
+Intern, Bright Pixel Agency | Sep 2024 - Dec 2024
+- Converted Figma designs to HTML/CSS.
+
+PROJECTS
+- Todo app in React (course project, deployed on Netlify).
+- Weather app using a public REST API.
+
+SKILLS
+HTML, CSS, JavaScript, Vue.js, Tailwind CSS, Git, basic React
+
+EDUCATION
+Full-Stack Web Development Bootcamp, 2024
+BA English Literature, 2022
