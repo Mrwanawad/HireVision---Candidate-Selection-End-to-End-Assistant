@@ -1,4 +1,5 @@
 """One entry point for CV analysis, shared by the FastAPI routes and the Streamlit UI."""
+import asyncio
 import time
 
 import json_repair
@@ -9,6 +10,7 @@ from controllers import CVFile, DataController, DocController, FileRejected, IMG
 from controllers.data.DocController import MIN_TEXT_CHARS, PDF
 from models import AnalysisResult, LLMCandidateResponse, Usage, UserEntries
 from schemas import build_prompt
+from services import storage
 from services.logs import cost_usd, get_logger
 from services.ratelimit import get_limiter
 from services.resilience import AllProvidersFailed, complete_with_retries
@@ -54,7 +56,11 @@ def provider_chain(primary: str | None = None) -> list[str]:
 
 
 async def analyze_cv(
-    cv: CVFile, entries: UserEntries, provider: str | None = None, client_key: str | None = None
+    cv: CVFile,
+    entries: UserEntries,
+    provider: str | None = None,
+    client_key: str | None = None,
+    store: bool = True,
 ) -> AnalysisResult:
     """Validate, prompt, call the provider chain, and return a validated report.
 
@@ -93,7 +99,7 @@ async def analyze_cv(
         log.info("analysis", extra={"provider": reply.provider, "model": reply.model, "latency_ms": latency_ms,
                                     "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
                                     "cost_usd": cost, "fallbacks_used": i, "score": report.full_evaluation.final_fit_score})
-        return AnalysisResult(
+        result = AnalysisResult(
             report=report,
             provider=reply.provider,
             model=reply.model,
@@ -101,6 +107,13 @@ async def analyze_cv(
             usage=Usage(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, cost_usd=cost),
             warnings=[f"Primary provider failed, answered by {reply.provider}."] if i else [],
         )
+        if store and storage.enabled():
+            try:
+                result.id = await asyncio.to_thread(storage.save_result, cv.data, entries, result)
+            except Exception as e:  # never lose the analysis because the database is down
+                log.error("save_failed", extra={"error": type(e).__name__})
+                result.warnings.append("Result could not be saved.")
+        return result
 
     if len(chain) == 1 and last_exc is not None:
         raise last_exc

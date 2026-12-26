@@ -1,9 +1,12 @@
+import asyncio
+
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile, status
 from pydantic import ValidationError
 
 from controllers import FileRejected
 from controllers.DataController import CVFile
 from models import AnalysisResult, UserEntries
+from services import storage
 from services.analyzer import analyze_cv
 
 data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
@@ -32,3 +35,20 @@ async def analyze(
         return await analyze_cv(cv, entries, client_key=client_ip(request))
     except FileRejected as e:
         raise HTTPException(e.status_code, str(e)) from e
+
+
+@data_router.get("/analyses")
+async def list_analyses(limit: int = 50):
+    if not storage.enabled():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Result storage is off (DATABASE_URL is not set).")
+    return await asyncio.to_thread(storage.list_results, min(limit, 200))
+
+
+@data_router.get("/analyses/{result_id}")
+async def get_analysis(result_id: str):
+    if not storage.enabled():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Result storage is off (DATABASE_URL is not set).")
+    row = await asyncio.to_thread(storage.get_result, result_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such analysis.")
+    return row
