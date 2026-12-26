@@ -4,11 +4,10 @@ _src  = os.path.abspath(os.path.join(_here, ".."));     sys.path.insert(0, _here
 import streamlit as st;     st.set_page_config( page_title= 'HR-End-To-End-Assistant', layout= 'wide') # cd src && python -m streamlit run streamlit-app/app.py
 import asyncio
 from ui.style import apply_styles;          apply_styles()
-from controllers.DataController import DataController
-from schemas import build_img_messages_schema, build_pdf_messages_schema
+from controllers.DataController import CVFile, DataController
+from services.analyzer import analyze_cv
 from models import UserEntries
 import re
-from stores import LLMFactory
 from config.config import get_settings
 from results_page import render_results_page
 
@@ -55,7 +54,7 @@ cv = st.file_uploader( label= ' Upload The Candidate CV', type= [ 'PNG', 'JPG', 
 
 if cv:
     #st.write( cv.type )
-    if not DataController().get_data_type( cv ):
+    if not DataController().get_data_type( cv.type ):
         st.error( 'File Extension Not Supported !' )
         st.stop()
 
@@ -72,14 +71,8 @@ if analyze_btn:
             required_skills= required_skills, job_description= job_description  # type: ignore
         )
 
-        provider = LLMFactory().return_provider()
-
-        if DataController().get_data_type( cv ) == 'img':
-            messages = asyncio.run( build_img_messages_schema( img= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
-        elif DataController().get_data_type( cv ) == 'doc':
-            messages = asyncio.run( build_pdf_messages_schema( file= cv, user_entries= user_entries, provider= get_settings().LLM_PROVIDER ))
-
-        analysis_response = asyncio.run( provider.analyze_cv( messages= messages ))  # type: ignore
+        cv_file = CVFile( name= cv.name, content_type= cv.type, data= cv.getvalue() )
+        analysis_response = asyncio.run( analyze_cv( cv_file, user_entries ) )
 
     # Store in session state and navigate to results
     st.session_state.analysis_response = analysis_response

@@ -1,60 +1,26 @@
-import os
-from fastapi import APIRouter, UploadFile, Depends, status
-from fastapi.responses import JSONResponse
-from config.config import get_settings
-from models import UserEntries, LLMCandidateResponse
-from controllers import DataController, IMGController, PDFController
-from stores.LLMFactory import LLMFactory
-from schemas import build_img_messages_schema, build_pdf_messages_schema
-from json_repair import loads
+from fastapi import APIRouter, Form, HTTPException, UploadFile, status
+from pydantic import ValidationError
 
-data_router = APIRouter(
-    prefix= '/api/v1',
-    tags = [ 'api_v1' ]
-)
+from controllers.DataController import CVFile
+from models import UserEntries
+from services.analyzer import UnsupportedFile, analyze_cv
+
+data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
 
 
-@data_router.post( '/analyze' )
-async def analyze_cv( user_entries: str, file: UploadFile, app_settings= Depends( get_settings ) ):
-    
+@data_router.post("/analyze")
+async def analyze(
+    file: UploadFile,
+    user_entries: str = Form(..., description="JSON object matching the UserEntries schema"),
+):
     try:
-        user_entries = loads( user_entries )
-    except Exception as e:
-        return JSONResponse(
-            content= f'Invalid User Entries Format',
-            status_code= status.HTTP_400_BAD_REQUEST
-        )
-    
-    llm_client = LLMFactory().return_provider()
-    file_type = DataController().get_data_type( file )
-    
-    if not file_type:
-        return JSONResponse(
-            content= 'File Extension is not Supported !',
-            status_code= status.HTTP_400_BAD_REQUEST
-        )
-        
-    user_entries = UserEntries( **user_entries )    
-    
-    if file_type == 'doc':
-        messages = await build_pdf_messages_schema( file= file,
-                                  user_entries= user_entries,)
-        response = await llm_client.analyze_cv(
-            messages = messages
-        )
-        
-        return {
-            'Analyzed CV': response
-        }
+        entries = UserEntries.model_validate_json(user_entries)
+    except ValidationError as e:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Invalid user_entries: {e.errors()}") from e
 
-    elif file_type == 'img':
-        messages = await build_img_messages_schema( img= file, user_entries= user_entries )
-        response = await llm_client.analyze_cv( messages= messages )
-        return {
-            'Analyzed CV': response
-        }        
-    
-    
-    
-    
-      
+    cv = CVFile(name=file.filename or "cv", content_type=file.content_type or "", data=await file.read())
+    try:
+        response = await analyze_cv(cv, entries)
+    except UnsupportedFile as e:
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e)) from e
+    return {"Analyzed CV": response}
