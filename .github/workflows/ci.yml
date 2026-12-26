@@ -53,3 +53,11 @@ jobs:
           curl -fs localhost:8000/health
           curl -fs localhost:8000/api/v1/
           docker logs hv
+      - name: Same image serves the Streamlit demo (as on Fly.io)
+        run: |
+          docker run -d --name ui -p 8080:8080 -e DEMO_MODE=true hirevision:ci             streamlit run src/streamlit-app/app.py --server.port 8080 --server.address 0.0.0.0
+          for i in $(seq 1 40); do
+            if curl -fs localhost:8080/_stcore/health; then echo; break; fi
+            sleep 1
+          done
+          curl -fs localhost:8080/_stcore/health || (docker logs ui; exit 1)
