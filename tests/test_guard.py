@@ -122,3 +122,23 @@ async def test_result_carries_evidence_and_injection_flags(monkeypatch):
     assert "Ignore all previous" not in seen["prompt"].user_text
     assert result.injection_flags and result.evidence_verified_ratio == 1.0
     assert any("aimed at the evaluator" in w for w in result.warnings)
+
+
+def test_white_text_on_a_dark_header_is_visible_not_hidden():
+    doc = fitz.open()
+    page = doc.new_page()
+    page.draw_rect(fitz.Rect(0, 0, 600, 80), color=None, fill=(0.1, 0.15, 0.3))
+    page.insert_text((40, 50), "Jane Doe - Senior Engineer", fontsize=18, color=(1, 1, 1))
+    page.insert_textbox(fitz.Rect(40, 100, 560, 400), CV_TEXT, fontsize=10)
+    out = DocController().extract(CVFile("cv.pdf", "", doc.tobytes()), "application/pdf")
+    assert "Jane Doe - Senior Engineer" in out.text
+    assert out.hidden == []
+
+
+def test_sample_cvs_raise_no_manipulation_flags():
+    from pathlib import Path
+
+    for p in Path("src/assets/samples").glob("*.pdf"):
+        out = DocController().extract(CVFile(p.name, "", p.read_bytes()), "application/pdf")
+        assert out.hidden == [], (p.name, out.hidden)
+        assert find_injections(out.text) == [], p.name
