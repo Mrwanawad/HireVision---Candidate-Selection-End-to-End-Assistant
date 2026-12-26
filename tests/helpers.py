@@ -15,7 +15,7 @@ def entries_json(**over) -> str:
     return json.dumps({**ENTRIES, **over})
 
 
-def make_pdf(text: str = "Jane Doe\nPython developer, 6 years FastAPI", pad_bytes: int = 0) -> bytes:
+def make_pdf(text: str = "Jane Doe\nSenior Python developer, 6 years building FastAPI services on PostgreSQL", pad_bytes: int = 0) -> bytes:
     doc = fitz.open()
     page = doc.new_page()
     page.insert_textbox(fitz.Rect(40, 40, 560, 800), text, fontsize=10)

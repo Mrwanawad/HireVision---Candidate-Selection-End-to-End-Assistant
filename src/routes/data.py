@@ -3,7 +3,8 @@ from pydantic import ValidationError
 
 from controllers.DataController import CVFile
 from models import UserEntries
-from services.analyzer import UnsupportedFile, analyze_cv
+from controllers import FileRejected
+from services.analyzer import analyze_cv
 
 data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
 
@@ -21,6 +22,6 @@ async def analyze(
     cv = CVFile(name=file.filename or "cv", content_type=file.content_type or "", data=await file.read())
     try:
         response = await analyze_cv(cv, entries)
-    except UnsupportedFile as e:
-        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e)) from e
+    except FileRejected as e:
+        raise HTTPException(e.status_code, str(e)) from e
     return {"Analyzed CV": response}

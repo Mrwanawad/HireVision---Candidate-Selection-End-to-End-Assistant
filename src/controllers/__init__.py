@@ -1,3 +1,5 @@
-from .DataController import DataController
+from .data.DocController import DocController
 from .data.IMGController import IMGController
-from .data.PDFController import PDFController
+from .DataController import CVFile, DataController, FileRejected
+
+__all__ = ["CVFile", "DataController", "DocController", "FileRejected", "IMGController"]
