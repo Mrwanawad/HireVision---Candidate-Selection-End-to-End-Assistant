@@ -1,18 +1,15 @@
-import os
-from fastapi import FastAPI, APIRouter, Depends
-from config.config import get_settings, Settings
-from stores.LLMFactory import LLMFactory
+from fastapi import APIRouter
 
-base_router = APIRouter(
-    prefix= '/api/v1',
-    tags = [ 'api_v1' ]
-)
+from config.config import get_settings
+
+base_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
 
 
-@base_router.get( '/' )
-async def read_root( app_settings: Settings = Depends( get_settings  ) ):
+@base_router.get("/")
+async def read_root():
+    s = get_settings()
     return {
-        'APP Name': get_settings().APP_NAME,
-        'APP Version' : get_settings().APP_VERSION,
-        'Currently Serving LLM': get_settings().LLM_PROVIDER
+        "APP Name": s.APP_NAME,
+        "APP Version": s.APP_VERSION,
+        "Currently Serving LLM": s.LLM_PROVIDER,
     }

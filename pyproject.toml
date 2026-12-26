@@ -1,22 +1,20 @@
 [project]
-name = "hr-end-to-end-assistant"
-version = "0.1.0"
-description = "AI CV analyzer that scores PDF or image resumes against recruiter criteria with multi-provider LLMs (Groq, Mistral, Ollama) and structured outputs. FastAPI backend, Streamlit UI, live demo."
+name = "hirevision"
+version = "0.2.0"
+description = "AI CV analyzer that scores PDF, DOCX, TXT or image resumes against recruiter criteria with multi-provider LLMs (Groq, Mistral, Ollama) and structured outputs. FastAPI backend, Streamlit UI."
 readme = "README.md"
-requires-python = ">=3.12.5"
-dependencies = [
-    "colorama==0.4.6",
-    "fastapi==0.136.1",
-    "groq==1.2.0",
-    "ipykernel==7.2.0",
-    "ipywidgets==8.1.8",
-    "json-repair==0.59.4",
-    "mistralai==2.0.1",
-    "ollama==0.6.2",
-    "openai==2.36.0",
-    "pydantic==2.13.4",
-    "pydantic-settings==2.14.1",
-    "pymupdf4llm==1.27.2.3",
-    "python-dotenv==1.2.2",
-    "streamlit==1.57.0",
-]
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]

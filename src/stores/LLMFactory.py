@@ -1,29 +1,30 @@
-from config.config import get_settings
-from stores.providers.MistralProvider import MistralAIProvider
-from stores.providers.OllamaProvider import OllamaProvider
-from stores.providers.GroqProvider import GroqProvider
+from config.config import Settings, get_settings
 
-settings = get_settings()
+SUPPORTED_PROVIDERS = ("groq", "mistral", "ollama")
+
+
+class UnknownProviderError(ValueError):
+    pass
+
 
 class LLMFactory:
-    
-    
-    def __init__(self):
-        pass
-    
-    def return_provider( self ):
-        
-        provider = settings.LLM_PROVIDER
-        if provider == 'ollama':
-            return OllamaProvider( model= settings.OLLAMA_MODEL )
-        
-        elif provider == 'mistral':
-            return MistralAIProvider( api_key= settings.MISTRAL_API_KEY, model_id= settings.MISTRAL_MODEL )
-        
-        elif provider == 'groq':
-            return GroqProvider( api_key= settings.GROQ_API_KEY, model_id= settings.GROQ_MODEL )
-        
-        
-                
-    
-    
+    def __init__(self, settings: Settings | None = None):
+        self.settings = settings or get_settings()
+
+    def return_provider(self, provider: str | None = None):
+        provider = (provider or self.settings.LLM_PROVIDER).strip().lower()
+        s = self.settings
+
+        if provider == "ollama":
+            from stores.providers.OllamaProvider import OllamaProvider
+            return OllamaProvider(model=s.OLLAMA_MODEL)
+        if provider == "mistral":
+            from stores.providers.MistralProvider import MistralAIProvider
+            return MistralAIProvider(api_key=s.MISTRAL_API_KEY, model_id=s.MISTRAL_MODEL)
+        if provider == "groq":
+            from stores.providers.GroqProvider import GroqProvider
+            return GroqProvider(api_key=s.GROQ_API_KEY, model_id=s.GROQ_MODEL)
+
+        raise UnknownProviderError(
+            f"Unknown LLM_PROVIDER '{provider}'. Use one of: {', '.join(SUPPORTED_PROVIDERS)}."
+        )

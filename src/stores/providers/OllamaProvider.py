@@ -6,7 +6,6 @@ from schemas import build_img_messages_schema
 from stores.providers.ProviderInterface import LLMInterface
 import ollama
 from config.config import get_settings
-from colorama import Fore
 
 class OllamaProvider( LLMInterface ):
     
@@ -48,10 +47,3 @@ class OllamaProvider( LLMInterface ):
                     yield chunk.message.content
 
         return response_generator()
-                
-
-if __name__ == '__main__':
-    ollama_model = OllamaProvider( 'gemma3' )
-    response= ollama_model.generate_text( 'Help Users', 'Are You good at generating structured JSON repsonses ?' )
-    print( Fore.GREEN + f'Ollama Response: {response}' + Fore.RESET  )
-    
