@@ -165,3 +165,25 @@ def _reset_limiter(monkeypatch):
     from services import ratelimit
 
     monkeypatch.setattr(ratelimit, "_limiter", None)
+
+
+async def test_single_provider_auth_failure_is_a_503_not_a_500(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from main import app
+
+    _use(monkeypatch, groq=ScriptedLLM("groq", [Status(401)]))
+    r = TestClient(app).post(
+        "/api/v1/analyze",
+        data={"user_entries": entries_json()},
+        files={"file": ("cv.pdf", make_pdf(), "application/pdf")},
+    )
+    assert r.status_code == 503 and "groq" in r.json()["detail"]
+
+
+async def test_placeholder_key_counts_as_not_configured():
+    from stores.providers.GroqProvider import GroqProvider
+    from stores.providers.ProviderInterface import ProviderNotConfigured
+
+    with pytest.raises(ProviderNotConfigured):
+        await GroqProvider(api_key="YOUR-GROQ-API-KEY", model_id="m").complete(PROMPT)

@@ -9,7 +9,7 @@ class GroqProvider(LLMInterface):
     def __init__(self, api_key: str, model_id: str):
         self.model_id = model_id
         # Retries and timeouts are handled once, in services.analyzer, for every provider.
-        self.client = AsyncGroq(api_key=api_key, max_retries=0) if api_key else None
+        self.client = AsyncGroq(api_key=api_key, max_retries=0) if api_key and not api_key.startswith("YOUR-") else None
 
     async def complete(self, prompt: Prompt, max_output_tokens: int = 4096, temp: float = 0.0) -> LLMReply:
         if self.client is None:
