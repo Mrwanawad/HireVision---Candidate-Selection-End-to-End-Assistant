@@ -1,4 +1,4 @@
-# Runtime dependencies (API + Streamlit UI)
+# Runtime dependencies (API + Streamlit UI). Streamlit Cloud reinstalls and restarts when this file changes.
 fastapi==0.136.1
 uvicorn==0.58.0
 python-multipart==0.0.37
