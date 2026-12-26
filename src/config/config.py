@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_PER_MINUTE: int = 10
     DAILY_ANALYSIS_LIMIT: int = 0
 
+    # Saved results. Empty DATABASE_URL = nothing is stored (the public demo runs this way).
+    # Example: postgresql+psycopg://hirevision:hirevision@localhost:5432/hirevision
+    DATABASE_URL: str = ""
+
     LOG_LEVEL: str = "INFO"
     # USD per 1M tokens (input, output). Check the provider pricing pages before relying on cost logs.
     LLM_PRICES: Dict[str, List[float]] = {

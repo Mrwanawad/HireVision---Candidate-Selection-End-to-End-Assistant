@@ -20,3 +20,4 @@ class AnalysisResult(BaseModel):
     latency_ms: int
     usage: Usage = Field(default_factory=Usage)
     warnings: List[str] = Field(default_factory=list)
+    id: Optional[str] = Field(None, description="Set when the result was saved to the database")

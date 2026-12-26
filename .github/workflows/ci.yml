@@ -12,6 +12,18 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hirevision
+          POSTGRES_PASSWORD: hirevision
+          POSTGRES_DB: hirevision
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hirevision" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://hirevision:hirevision@localhost:5432/hirevision
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
