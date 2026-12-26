@@ -1,6 +1,5 @@
 import os
 from config.config import get_settings
-import pymupdf4llm 
 import fitz  
 import asyncio
 from ..DataController import DataController

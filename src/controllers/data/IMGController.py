@@ -1,12 +1,10 @@
 import os
 from PIL import Image
-import numpy as np
 import base64
 import io
 import inspect
 from fastapi import status, HTTPException, Response
 from config.config import get_settings
-from colorama import Fore
 from ..DataController import DataController
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 from fastapi import UploadFile
@@ -63,21 +61,3 @@ class IMGController( DataController ) :
         img_data_in_buffer = await self.read_img_into_buffer( img )
         img_decoded = base64.b64encode( img_data_in_buffer ).decode( 'utf-8' ) 
         return img_decoded
-                
-             
-               
-               
-if __name__ == "__main__":
-    
-    img_controller = IMGController()
-    '''    img_data = img_controller.load_img_into_base64_4_llm( img = 'src/assets/test-cvs-imgs/cv4_computer_vision.png' )
-    print( f'First 30 Chars. of the decoded image string: `{img_data[:30]}...................`' )
-     
-    print() '''
-            
-    pil_test_img_data = img_controller.load_img_into_base64_4_llm( img = 'src/assets/test-cvs-imgs/edge-cases/cv.'  ) # type:ignore
-    print( f'First 30 Chars. of the decoded image string: `{pil_test_img_data[:30]}...................`' )
-    
-    
-
-        

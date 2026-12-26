@@ -3,7 +3,6 @@ import sys;
 from stores.providers.ProviderInterface import LLMInterface
 from groq import Groq
 from config.config import get_settings
-from colorama import Fore
 from typing import List
 from models import UserEntries
 from schemas import build_img_messages_schema
@@ -43,23 +42,4 @@ class GroqProvider( LLMInterface ):
         )
         json_response = self.parse_json( response.choices[0].message.content )
         
-        return json_response              # type: ignore        
-        
-    
-    
-    
-    
-
-
-if __name__ == '__main__':
-    
-    groq = GroqProvider(
-        api_key= get_settings().GROQ_API_KEY,
-        model_id= get_settings().GROQ_MODEL
-    )
-    
-    response = groq.generate_text(
-        system_prompt= 'Answer Users qs',
-        user_prompt= "Can You respond with structured JSON outputs ?"
-    )
-    print( Fore.GREEN + response + Fore.RESET )           
+        return json_response              # type: ignore
