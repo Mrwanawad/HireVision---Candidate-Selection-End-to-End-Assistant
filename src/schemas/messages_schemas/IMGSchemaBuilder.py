@@ -1,12 +1,12 @@
 from config.config import get_settings
-from PIL import Image
 from controllers.data.IMGController import IMGController
-from schemas import SYSTEM_PROMPT
+from schemas.system_prompt_schema import SYSTEM_PROMPT
 from models import UserEntries
 import ollama
 
 
-async def build_img_messages_schema( img, user_entries: UserEntries, provider: str = get_settings().LLM_PROVIDER ):
+def build_img_messages_schema( img, user_entries: UserEntries, provider: str | None = None ):
+    provider = provider or get_settings().LLM_PROVIDER
     
     
     if provider == 'ollama':
@@ -22,14 +22,14 @@ async def build_img_messages_schema( img, user_entries: UserEntries, provider: s
             {
                 'role': 'user',
                 'content': f'User Entries:\n{user_entries.model_dump_json()}' ,
-                'images': [img.read()]  # pass raw bytes here
+                'images': [img.data]  # pass raw bytes here
             }
         ]
         )
         return response.message.content
 
     elif provider == 'mistral':
-        decoded_img = await IMGController().load_img_into_base64_4_llm( img = img )
+        decoded_img = IMGController().load_img_into_base64_4_llm( img = img )
         
         messages = [
             
@@ -52,8 +52,8 @@ async def build_img_messages_schema( img, user_entries: UserEntries, provider: s
     
     elif provider == 'groq':
         
-        decoded_img = await IMGController().load_img_into_base64_4_llm( img = img )
-        messages = messages = [                          
+        decoded_img = IMGController().load_img_into_base64_4_llm( img = img )
+        messages = [                          
             {                                
                 'role': 'system',
                 'content': SYSTEM_PROMPT
