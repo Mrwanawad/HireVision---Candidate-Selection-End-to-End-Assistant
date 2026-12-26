@@ -4,12 +4,18 @@ import time
 import json_repair
 from pydantic import ValidationError
 
+from config.config import get_settings
 from controllers import CVFile, DataController, DocController, FileRejected, IMGController
 from controllers.data.DocController import MIN_TEXT_CHARS, PDF
 from models import AnalysisResult, LLMCandidateResponse, Usage, UserEntries
 from schemas import build_prompt
-from stores.LLMFactory import LLMFactory
-from stores.providers.ProviderInterface import LLMReply, Prompt
+from services.logs import cost_usd, get_logger
+from services.ratelimit import get_limiter
+from services.resilience import AllProvidersFailed, complete_with_retries
+from stores.LLMFactory import LLMFactory, UnknownProviderError
+from stores.providers.ProviderInterface import LLMReply, Prompt, ProviderNotConfigured
+
+log = get_logger()
 
 
 class InvalidLLMOutput(RuntimeError):
@@ -41,18 +47,61 @@ def parse_report(reply: LLMReply) -> LLMCandidateResponse:
         raise InvalidLLMOutput(f"{reply.provider} returned JSON that does not match the schema.") from e
 
 
-async def analyze_cv(cv: CVFile, entries: UserEntries, provider: str | None = None) -> AnalysisResult:
+def provider_chain(primary: str | None = None) -> list[str]:
+    settings = get_settings()
+    names = [primary or settings.LLM_PROVIDER, *settings.LLM_FALLBACKS]
+    return list(dict.fromkeys(n.strip().lower() for n in names if n and n.strip()))
+
+
+async def analyze_cv(
+    cv: CVFile, entries: UserEntries, provider: str | None = None, client_key: str | None = None
+) -> AnalysisResult:
+    """Validate, prompt, call the provider chain, and return a validated report.
+
+    client_key (an IP or session id) turns on rate limiting for that caller.
+    """
+    if client_key is not None:
+        get_limiter().check(client_key)
+
+    settings = get_settings()
     prompt, _cv_text = prepare_prompt(cv, entries)
-    llm = LLMFactory().return_provider(provider)
-
+    chain = provider_chain(provider)
+    errors: list[str] = []
+    last_exc: Exception | None = None
     started = time.perf_counter()
-    reply = await llm.complete(prompt)
-    latency_ms = int((time.perf_counter() - started) * 1000)
 
-    return AnalysisResult(
-        report=parse_report(reply),
-        provider=reply.provider,
-        model=reply.model,
-        latency_ms=latency_ms,
-        usage=Usage(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens),
-    )
+    for i, name in enumerate(chain):
+        try:
+            llm = LLMFactory().return_provider(name)
+            reply = await complete_with_retries(llm, prompt, settings.LLM_TIMEOUT_S, settings.LLM_MAX_RETRIES)
+            report = parse_report(reply)
+        except UnknownProviderError:
+            raise  # a config mistake, not an outage
+        except ProviderNotConfigured as e:
+            last_exc = e
+            errors.append(f"{name}: {e}")
+            continue
+        except Exception as e:  # provider down, bad output, auth error: try the next one
+            last_exc = e
+            errors.append(f"{name}: {type(e).__name__}")
+            log.warning("provider_failed", extra={"provider": name, "error": type(e).__name__,
+                                                  "fallback": i + 1 < len(chain)})
+            continue
+
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        cost = cost_usd(reply.model, reply.input_tokens, reply.output_tokens)
+        log.info("analysis", extra={"provider": reply.provider, "model": reply.model, "latency_ms": latency_ms,
+                                    "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
+                                    "cost_usd": cost, "fallbacks_used": i, "score": report.full_evaluation.final_fit_score})
+        return AnalysisResult(
+            report=report,
+            provider=reply.provider,
+            model=reply.model,
+            latency_ms=latency_ms,
+            usage=Usage(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, cost_usd=cost),
+            warnings=[f"Primary provider failed, answered by {reply.provider}."] if i else [],
+        )
+
+    if len(chain) == 1 and last_exc is not None:
+        raise last_exc
+    raise AllProvidersFailed("Every LLM provider failed: " + "; ".join(errors))

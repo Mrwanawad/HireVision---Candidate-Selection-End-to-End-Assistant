@@ -1,6 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,6 +32,22 @@ class Settings(BaseSettings):
 
     OLLAMA_MODEL: str = "gemma3"
     OLLAMA_HOST: str = "http://localhost:11434"
+
+    # Resilience: per-attempt timeout, retries on temporary errors only, then the next provider.
+    LLM_TIMEOUT_S: float = 60
+    LLM_MAX_RETRIES: int = 2
+    LLM_FALLBACKS: List[str] = []  # e.g. ["mistral", "ollama"]
+
+    # Abuse protection. 0 disables a limit.
+    RATE_LIMIT_PER_MINUTE: int = 10
+    DAILY_ANALYSIS_LIMIT: int = 0
+
+    LOG_LEVEL: str = "INFO"
+    # USD per 1M tokens (input, output). Check the provider pricing pages before relying on cost logs.
+    LLM_PRICES: Dict[str, List[float]] = {
+        "meta-llama/llama-4-scout-17b-16e-instruct": [0.11, 0.34],
+        "mistral-small-latest": [0.15, 0.60],
+    }
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH if ENV_PATH.exists() else None,

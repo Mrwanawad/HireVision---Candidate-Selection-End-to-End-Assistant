@@ -76,7 +76,7 @@ if analyze_btn:
 
         cv_file = CVFile( name= cv.name, content_type= cv.type, data= cv.getvalue() )
         try:
-            analysis_response = asyncio.run( analyze_cv( cv_file, user_entries ) )
+            analysis_response = asyncio.run( analyze_cv( cv_file, user_entries, client_key= st.context.ip_address or 'local' ) )
         except FileRejected as e:
             st.error( str( e ) )
             st.stop()
