@@ -1,5 +1,4 @@
-from models import UserEntries
-from models import LLMCandidateResponse
+from models import LLMCandidateResponse, UserEntries
 
 SYSTEM_PROMPT = "\n".join([
     "You are an elite HR evaluation engine with deep expertise in talent acquisition,",

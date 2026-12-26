@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Form, HTTPException, UploadFile, status
 from pydantic import ValidationError
 
+from controllers import FileRejected
 from controllers.DataController import CVFile
 from models import AnalysisResult, UserEntries
-from controllers import FileRejected
 from services.analyzer import analyze_cv
 
 data_router = APIRouter(prefix="/api/v1", tags=["api_v1"])
