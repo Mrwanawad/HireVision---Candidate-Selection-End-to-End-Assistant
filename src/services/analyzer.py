@@ -11,6 +11,7 @@ from controllers.data.DocController import MIN_TEXT_CHARS, PDF
 from models import AnalysisResult, LLMCandidateResponse, Usage, UserEntries
 from schemas import build_prompt
 from services import storage
+from services.guard import check_evidence, find_injections
 from services.logs import cost_usd, get_logger
 from services.ratelimit import get_limiter
 from services.resilience import AllProvidersFailed, complete_with_retries
@@ -24,19 +25,25 @@ class InvalidLLMOutput(RuntimeError):
     """The model answered, but not with a usable JSON report."""
 
 
-def prepare_prompt(cv: CVFile, entries: UserEntries) -> tuple[Prompt, str | None]:
-    """Validate the upload and turn it into a prompt. Returns (prompt, cv_text or None for images)."""
+def prepare_prompt(cv: CVFile, entries: UserEntries) -> tuple[Prompt, str | None, list[str]]:
+    """Validate the upload and build the prompt.
+
+    Returns (prompt, visible cv_text or None for images, injection flags).
+    Hidden text (white, microscopic, off-page) is removed before the model sees the CV.
+    """
     kind, content_type = DataController().validate(cv)
     if kind == "doc":
-        text = DocController().extract_text(cv, content_type)
-        if len(text) >= MIN_TEXT_CHARS:
-            return build_prompt(entries, cv_text=text), text
+        extracted = DocController().extract(cv, content_type)
+        flags = [f"Hidden text removed: {h[:160]}" for h in extracted.hidden]
+        flags += [f"Instruction aimed at the evaluator: {line}" for line in find_injections(extracted.text)]
+        if len(extracted.text) >= MIN_TEXT_CHARS:
+            return build_prompt(entries, cv_text=extracted.text), extracted.text, flags
         if content_type != PDF:
             raise FileRejected("No readable text found in the file.")
         # Scanned PDF with no text layer: send page 1 to the vision model instead.
         cv = CVFile(name=cv.name, content_type="image/png", data=DocController().render_first_page_png(cv))
     image_b64 = IMGController().load_img_into_base64_4_llm(cv)
-    return build_prompt(entries, image_b64=image_b64), None
+    return build_prompt(entries, image_b64=image_b64), None, []
 
 
 def parse_report(reply: LLMReply) -> LLMCandidateResponse:
@@ -70,7 +77,7 @@ async def analyze_cv(
         get_limiter().check(client_key)
 
     settings = get_settings()
-    prompt, _cv_text = prepare_prompt(cv, entries)
+    prompt, cv_text, injection_flags = prepare_prompt(cv, entries)
     chain = provider_chain(provider)
     errors: list[str] = []
     last_exc: Exception | None = None
@@ -106,7 +113,18 @@ async def analyze_cv(
             latency_ms=latency_ms,
             usage=Usage(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, cost_usd=cost),
             warnings=[f"Primary provider failed, answered by {reply.provider}."] if i else [],
+            injection_flags=injection_flags,
         )
+        result.evidence = check_evidence(report, cv_text)
+        checked = [q.verified for q in result.evidence if q.verified is not None]
+        if checked:
+            result.evidence_verified_ratio = round(sum(checked) / len(checked), 2)
+            if not all(checked):
+                result.warnings.append(f"{checked.count(False)} quoted line(s) were not found in the CV.")
+        if not result.evidence:
+            result.warnings.append("The model gave no CV quotes for this score.")
+        if injection_flags:
+            result.warnings.append("The CV contains text aimed at the evaluator; it was ignored or removed.")
         if store and storage.enabled():
             try:
                 result.id = await asyncio.to_thread(storage.save_result, cv.data, entries, result)
