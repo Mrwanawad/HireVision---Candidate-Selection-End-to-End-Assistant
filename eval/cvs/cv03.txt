@@ -1,0 +1,25 @@
+{{NAME}}
+Senior Frontend Engineer
+{{CITY}} | candidate@example.com | portfolio.example.com
+
+ABOUT
+Frontend engineer, 6 years, focused on data-heavy internal tools and dashboards in React and TypeScript.
+
+EXPERIENCE
+Senior Frontend Engineer, Freightline (logistics SaaS) | 2022 - Present
+- Lead frontend for the shipment tracking console: React 18, TypeScript, Next.js (App Router), Zustand.
+- Built a virtualized table component rendering 50k rows, now used by 6 teams.
+- Integrated GraphQL (Apollo) and REST APIs; debug and patch the Node.js BFF when issues cross the boundary.
+- Raised Lighthouse accessibility score from 71 to 98; added i18n for 4 languages.
+- Playwright end-to-end suite and Jest/React Testing Library unit tests run in GitHub Actions on every PR.
+- On-call rotation; production monitoring with Datadog RUM.
+
+Frontend Engineer, Bookwise | 2019 - 2022
+- Built the checkout flow in React and Redux; A/B tested with LaunchDarkly.
+- Migrated the codebase from JavaScript to TypeScript.
+
+SKILLS
+React, TypeScript, Next.js, Redux, Zustand, GraphQL, Apollo, Node.js, Jest, React Testing Library, Playwright, CI/CD (GitHub Actions), Datadog, accessibility, Copilot and Cursor in daily work
+
+EDUCATION
+BSc Information Systems, 2019

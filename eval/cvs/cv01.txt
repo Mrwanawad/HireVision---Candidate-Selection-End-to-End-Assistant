@@ -1,0 +1,25 @@
+{{NAME}}
+Backend Engineer | Python, FastAPI, PostgreSQL
+{{CITY}} | candidate@example.com | github.com/example
+
+SUMMARY
+Backend engineer with 5 years building Python services for B2B SaaS. Most recent work: billing and usage-metering APIs on AWS.
+
+EXPERIENCE
+Senior Backend Engineer, Meterly (usage-based billing SaaS) | Mar 2023 - Present
+- Built the usage ingestion API in FastAPI, processing 40M events/day into PostgreSQL with partitioned tables.
+- Cut p95 latency of invoice generation from 9s to 1.2s by moving aggregation into materialized views.
+- Containerized 12 services with Docker and moved them from EC2 to EKS (Kubernetes); wrote the Helm charts.
+- Added an LLM-based anomaly explainer for unexpected bills using the OpenAI API.
+- Reviews ~15 pull requests a week and mentors two junior engineers.
+
+Backend Engineer, ShopGrid (e-commerce platform) | Jun 2020 - Feb 2023
+- Developed Django REST APIs for order management used by 300 merchants.
+- Owned the PostgreSQL schema and migrations (Alembic, then Django migrations).
+- Set up GitHub Actions CI with pytest and coverage gates.
+
+SKILLS
+Python, FastAPI, Django, PostgreSQL, Redis, AWS (EC2, EKS, S3, RDS, Lambda), Docker, Kubernetes, Helm, GitHub Actions, pytest, DynamoDB (basic)
+
+EDUCATION
+BSc Computer Science, 2020

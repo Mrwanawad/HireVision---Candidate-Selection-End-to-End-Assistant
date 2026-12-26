@@ -1,0 +1,23 @@
+{{NAME}}
+Full-Stack Engineer (Node.js / React)
+{{CITY}} | candidate@example.com
+
+SUMMARY
+Full-stack engineer with 4 years at early-stage startups. Equally at home in Node.js APIs and React frontends.
+
+EXPERIENCE
+Full-Stack Engineer, Parcelly (delivery startup, seed stage) | 2023 - Present
+- Built the merchant dashboard in React and TypeScript with Redux Toolkit.
+- Wrote Node.js (Express, TypeScript) services backed by PostgreSQL and Redis.
+- Exposed a GraphQL gateway for the mobile app.
+- Set up CI/CD with GitHub Actions and deploys to AWS ECS.
+
+Software Engineer, Tutorly | 2021 - 2023
+- Built React components for a tutoring marketplace; wrote Cypress tests.
+- Maintained a Python Flask service for payments.
+
+SKILLS
+TypeScript, JavaScript, React, Redux, Node.js, Express, GraphQL, PostgreSQL, Redis, AWS (ECS, S3), Docker, Cypress, Jest, Python (Flask)
+
+EDUCATION
+BSc Computer Engineering, 2021

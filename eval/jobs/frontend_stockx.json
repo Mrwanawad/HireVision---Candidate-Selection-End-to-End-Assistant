@@ -1,0 +1,13 @@
+{
+  "id": "frontend_stockx",
+  "source_url": "https://job-boards.greenhouse.io/stockx/jobs/8942720002",
+  "retrieved": "2026-12-26",
+  "company": "StockX",
+  "entries": {
+    "seniority": "Mid-Level",
+    "years_of_exp": 3,
+    "job_role": "Software Engineer (Front End)",
+    "required_skills": ["React", "TypeScript", "Next.js", "GraphQL", "Automated testing", "CI/CD", "Node.js"],
+    "job_description": "Build and ship complex, data-heavy user interfaces in React, TypeScript, and Next.js for customers and internal operations teams in Supply Chain Engineering. Partner with product, design and stakeholders. Break features into well-scoped components. Write and maintain automated tests and improve CI/CD. Integrate with REST and GraphQL services and debug across the frontend/backend boundary, contributing fixes to Node.js services. Take part in on-call and monitor production (Datadog). About you: 3-5 years of professional software engineering experience, most of it on the frontend; strong React and TypeScript including state management (Zustand or Redux); web fundamentals (performance, accessibility, security, internationalization); REST/GraphQL integration; automated testing and CI/CD; comfort reading and debugging backend code (Node.js or similar); AI tools in the development workflow. Nice to have: Datadog, AWS, Postgres, Redis, DynamoDB, supply chain domain. Detroit, 3 days onsite."
+  }
+}
