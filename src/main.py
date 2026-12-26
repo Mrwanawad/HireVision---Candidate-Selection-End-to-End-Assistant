@@ -6,6 +6,8 @@ from config.config import get_settings
 from routes.base import base_router
 from routes.data import data_router
 from services.analyzer import InvalidLLMOutput
+from services.ratelimit import RateLimited
+from services.resilience import AllProvidersFailed
 from stores.LLMFactory import UnknownProviderError
 from stores.providers.ProviderInterface import ProviderNotConfigured
 
@@ -20,6 +22,18 @@ app = FastAPI(
 @app.exception_handler(ProviderNotConfigured)
 async def provider_unavailable(_: Request, exc: Exception):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(AllProvidersFailed)
+async def all_failed(_: Request, exc: AllProvidersFailed):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(RateLimited)
+async def rate_limited(_: Request, exc: RateLimited):
+    return JSONResponse(
+        status_code=429, content={"detail": str(exc)}, headers={"Retry-After": str(exc.retry_after_s)}
+    )
 
 
 @app.exception_handler(InvalidLLMOutput)
