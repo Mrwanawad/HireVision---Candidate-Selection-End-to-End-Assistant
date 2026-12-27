@@ -42,6 +42,12 @@ def prepare_prompt(cv: CVFile, entries: UserEntries) -> tuple[Prompt, str | None
             raise FileRejected("No readable text found in the file.")
         # Scanned PDF with no text layer: send page 1 to the vision model instead.
         cv = CVFile(name=cv.name, content_type="image/png", data=DocController().render_first_page_png(cv))
+    # Image CVs are read with OCR first: the model then gets text, and every quote can be checked against it.
+    # Without Tesseract (or with too little text) the image goes to the vision model instead.
+    text = IMGController().ocr_text(cv) if get_settings().OCR_IMAGES else None
+    if text and len(text) >= MIN_TEXT_CHARS:
+        flags = [f"Instruction aimed at the evaluator: {line}" for line in find_injections(text)]
+        return build_prompt(entries, cv_text=text), text, flags
     image_b64 = IMGController().load_img_into_base64_4_llm(cv)
     return build_prompt(entries, image_b64=image_b64), None, []
 

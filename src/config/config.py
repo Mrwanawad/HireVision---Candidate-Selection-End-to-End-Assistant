@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "nvidia"
 
     IMAGE_MAX_SIZE: int = 10
+    OCR_IMAGES: bool = True  # read image CVs with Tesseract when installed; else send the image to a vision model
     IMAGES_ALLOWED_TYPES: List[str] = ["image/png", "image/jpg", "image/jpeg"]
 
     FILE_MAX_SIZE: int = 10
