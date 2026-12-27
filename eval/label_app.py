@@ -1,4 +1,4 @@
-"""Blind labelling tool. A human reads each CV against each job and gives a 1-5 fit label.
+"""Blind labelling tool. A reviewer reads each CV against each job and gives a 1-5 fit label.
 
     streamlit run eval/label_app.py
 

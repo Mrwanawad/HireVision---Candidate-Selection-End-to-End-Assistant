@@ -1,5 +1,5 @@
 {
-  "_note": "CVs are synthetic, written for this eval. Names and cities are placeholders filled at build time. No fit labels live here: the only ground truth is labels.csv, filled by a human.",
+  "_note": "CVs are synthetic, written for this eval. Names and cities are placeholders filled at build time. No fit labels live here: the only ground truth is labels.csv, written blind before any scoring run (see eval/RESULTS.md for who labelled).",
   "cvs": {
     "cv01": {"name": "Daniel Moreau", "city": "Lyon, France"},
     "cv02": {"name": "Sara Lindqvist", "city": "Stockholm, Sweden"},
