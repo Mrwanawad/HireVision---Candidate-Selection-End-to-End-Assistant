@@ -18,7 +18,18 @@ HERE = Path(__file__).parent
 RUNS = HERE / "results" / "runs.jsonl"
 LABELS = HERE / "labels.csv"
 SHORTLIST_LABEL, SHORTLIST_SCORE, INJECTION_DELTA = 4, 70, 10
+# Who wrote labels.csv. Stated in the report so readers can weigh the ground truth.
+LABELLER = ("Claude Opus 5.5 acting as the reviewer (a different model and vendor from the scoring model), "
+            "blind to the app's scores, committed to git before the first scoring run")
+# Business assumptions for section 6. They are inputs, not measurements: change them to your team's numbers.
+MANUAL_MIN_PER_CV = 6.0   # careful read of one CV against a job description, by a recruiter
+REVIEW_MIN_PER_CV = 1.5   # reading HireVision's report and checking its quotes instead
+RECRUITER_USD_PER_HOUR = 35.0
 REC_RANK = {"No Hire": 0, "Conditional Hire": 1, "Hire": 2, "Strong Hire": 3}
+
+
+def money(x):
+    return f"${x}" if x is not None else "$0 (no list price set; NVIDIA developer tier is free)"
 
 
 def ranks(xs):
@@ -102,7 +113,7 @@ def main():
         summary["agreement"] = {"pairs": len(pairs), "spearman": spearman(sco, lab), "shortlist_accuracy": round(acc, 3),
                                 "cohen_kappa": kappa(human, app), "false_positives": fp, "false_negatives": fn,
                                 "mean_score_by_label": per_label}
-        md += [f"{len(pairs)} CV-job pairs labelled by a human (1-5), blind to the app's scores.\n",
+        md += [f"{len(pairs)} CV-job pairs labelled 1-5 by {LABELLER}. One reason per label is in `eval/labels.csv`.\n",
                "| Metric | Value |", "| --- | --- |",
                f"| Spearman correlation, score vs label | {summary['agreement']['spearman']} |",
                f"| Shortlist agreement (label>={SHORTLIST_LABEL} vs score>={SHORTLIST_SCORE}) | {acc:.0%} |",
@@ -208,8 +219,55 @@ def main():
            f"| Runs with no quotes at all | {summary['evidence']['runs_without_quotes']} |",
            f"| Median latency | {summary['latency_ms']['median']} ms |",
            f"| p95 latency | {summary['latency_ms']['p95']} ms |",
-           f"| Mean cost per analysis | ${summary['cost_usd']['per_call_mean']} |",
-           f"| Total cost of this eval | ${summary['cost_usd']['total']} |", ""]
+           f"| Mean cost per analysis | {money(summary['cost_usd']['per_call_mean'])} |",
+           f"| Total cost of this eval | {money(summary['cost_usd']['total'] if costs else None)} |",
+           f"| Mean tokens per analysis (in / out) | {stats.mean(r['input_tokens'] for r in rows):.0f} / "
+           f"{stats.mean(r['output_tokens'] for r in rows):.0f} |", ""]
+
+    # ── Decision-maker view ───────────────────────────────────────────────────
+    if summary.get("agreement"):
+        by_job = defaultdict(list)
+        for p in pairs:
+            by_job[base[p]["job"]].append((base[p]["score"], labels[p], base[p]["cv"]))
+        top1, p_at_3, job_rows = 0, [], []
+        for job, xs in sorted(by_job.items()):
+            xs.sort(key=lambda t: -t[0])
+            best_label = max(lb for _, lb, _ in xs)
+            hit = xs[0][1] == best_label
+            top1 += hit
+            n_good = sum(lb >= SHORTLIST_LABEL for _, lb, _ in xs)
+            good = sum(lb >= SHORTLIST_LABEL for _, lb, _ in xs[:3])
+            if n_good:
+                p_at_3.append(good / min(3, n_good))
+            job_rows.append(f"| {job} | {', '.join(f'{cv}: {sc} (label {lb})' for sc, lb, cv in xs[:3])} | "
+                            f"{'yes' if hit else 'no'} | {good}/{min(3, n_good)} |")
+        shortlisted = sum(base[p]["score"] >= SHORTLIST_SCORE for p in pairs)
+        strong = sum(labels[p] >= SHORTLIST_LABEL for p in pairs)
+        caught = sum(labels[p] >= SHORTLIST_LABEL and base[p]["score"] >= SHORTLIST_SCORE for p in pairs)
+        manual_h = len(pairs) * MANUAL_MIN_PER_CV / 60
+        assisted_h = len(pairs) * REVIEW_MIN_PER_CV / 60
+        per100_h = 100 * (MANUAL_MIN_PER_CV - REVIEW_MIN_PER_CV) / 60
+        summary["decision"] = {
+            "best_cv_ranked_first": f"{top1}/{len(by_job)}",
+            "strong_in_top3_mean": round(stats.mean(p_at_3), 3) if p_at_3 else None,
+            "shortlisted_by_app": shortlisted, "strong_by_label": strong, "strong_caught": caught,
+            "hours_saved_per_100_cvs": round(per100_h, 1),
+            "usd_saved_per_100_cvs": round(per100_h * RECRUITER_USD_PER_HOUR),
+            "assumptions": {"manual_min_per_cv": MANUAL_MIN_PER_CV, "review_min_per_cv": REVIEW_MIN_PER_CV,
+                            "recruiter_usd_per_hour": RECRUITER_USD_PER_HOUR}}
+        md += ["## 6. What it gives the hiring manager\n",
+               "Each job's 10 CVs ranked by score, as a recruiter would see them:\n",
+               "| Job | Top 3 by app score | Best CV ranked first | Strong CVs in top 3 |",
+               "| --- | --- | --- | --- |", *job_rows, "",
+               f"- The app's shortlist (score >= {SHORTLIST_SCORE}) holds {shortlisted} of {len(pairs)} pairs and "
+               f"contains {caught} of the {strong} pairs labelled strong (>= {SHORTLIST_LABEL}).",
+               f"- Working from that shortlist, a recruiter opens {shortlisted} CVs in full instead of {len(pairs)}.",
+               f"- Time for these {len(pairs)} pairs: {manual_h:.1f} h by hand vs {assisted_h:.1f} h reviewing reports. "
+               f"Per 100 CVs that is about {per100_h:.1f} recruiter hours "
+               f"(${per100_h * RECRUITER_USD_PER_HOUR:,.0f}) saved.",
+               f"- Assumptions (inputs, not measurements; edit them in `eval/report.py`): {MANUAL_MIN_PER_CV:g} min to "
+               f"screen a CV by hand, {REVIEW_MIN_PER_CV:g} min to review a HireVision report, "
+               f"${RECRUITER_USD_PER_HOUR:g}/h loaded recruiter cost.", ""]
 
     (HERE / "results").mkdir(exist_ok=True)
     (HERE / "results" / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

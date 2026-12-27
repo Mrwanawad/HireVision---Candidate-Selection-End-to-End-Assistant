@@ -72,10 +72,10 @@ PROVIDER_LABELS = {"nvidia": "NVIDIA API Catalog", "groq": "Groq", "mistral": "M
 provider_label = PROVIDER_LABELS.get(provider.lower(), provider)
 st.markdown(
     '<p style="font-family:Times New Roman;font-size:17px;margin-top:-30px">'
-    f"<b>LLM provider:</b> {provider_label} &nbsp;·&nbsp; <b>Model:</b> <code>{model}</code></p>",
+    f"<b>LLM provider:</b> {provider_label} &nbsp;·&nbsp; <b>Model:</b> {model}</p>",
     unsafe_allow_html=True,
 )
-st.sidebar.markdown(f"**Provider:** {provider_label}  \n**Model:** `{model}`")
+st.sidebar.markdown(f"**Provider:** {provider_label}  \n**Model:** {model}")
 if settings.LLM_FALLBACKS:
     st.sidebar.markdown("**Fallbacks:** " + ", ".join(settings.LLM_FALLBACKS))
 if settings.DEMO_MODE:
