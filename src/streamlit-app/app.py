@@ -88,8 +88,30 @@ import time as _time
 st.sidebar.caption(f"Build {_time.strftime('%Y-%m-%d %H:%M', _time.gmtime(_src_version))} UTC")
 st.sidebar.markdown("Every score quotes the CV lines behind it, and each quote is checked against the CV.")
 
+# ── Quick try: one click fills the job and attaches a matching synthetic CV ──
+QUICK_TRIES = [
+    ("Data Scientist", "cv3_data_scientist.pdf", "Data Scientist role + data scientist CV"),
+    ("Senior Backend Engineer (Python)", "cv1_backend_laravel.pdf", "Backend role + Laravel developer CV"),
+    ("QA Automation Engineer", "cv2_qa_csharp.pdf", "QA Automation role + QA engineer CV"),
+]
+
+
+def load_quick_try(job_name: str, cv_name: str) -> None:
+    st.session_state.sample_job = job_name
+    st.session_state.picked = [cv_name]
+    st.session_state.quick_try = cv_name
+
+
+st.markdown("**Try it in one click:** each button fills in a real-style job and attaches a synthetic CV.")
+for col, (job_name, cv_name, label) in zip(st.columns(len(QUICK_TRIES)), QUICK_TRIES, strict=True):
+    col.button(label, key=f"try_{cv_name}", on_click=load_quick_try, args=(job_name, cv_name),
+               width="stretch")
+if st.session_state.get("quick_try"):
+    st.success(f"Sample loaded: {st.session_state.quick_try} is attached and the job is filled in. "
+               "Press **Analyze** below.")
+
 # ── Job ─────────────────────────────────────────────────────────────────────
-sample_job = st.selectbox("Start from a sample job (optional)", ["—", *SAMPLE_JOBS])
+sample_job = st.selectbox("Start from a sample job (optional)", ["—", *SAMPLE_JOBS], key="sample_job")
 job = SAMPLE_JOBS.get(sample_job, {})
 k = sample_job  # re-key the inputs so picking a sample refills them
 
@@ -107,7 +129,7 @@ job_description = e5.text_area("Job description", value=job.get("job_description
 uploads = st.file_uploader(f"Candidate CVs (up to {BATCH_LIMIT})", accept_multiple_files=True,
                            type=[ext.lstrip(".") for ext in EXTENSION_TYPES])
 samples = sorted(p.name for p in SAMPLES.iterdir() if p.suffix.lower() in EXTENSION_TYPES)
-picked = st.multiselect("…or try sample CVs (synthetic)", samples)
+picked = st.multiselect("…or try sample CVs (synthetic)", samples, key="picked")
 
 cvs = [CVFile(u.name, u.type or "", u.getvalue()) for u in uploads or []]
 cvs += [CVFile(name, EXTENSION_TYPES[Path(name).suffix.lower()], (SAMPLES / name).read_bytes()) for name in picked]

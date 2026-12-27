@@ -50,6 +50,7 @@ How to read this honestly:
 
 ## What a recruiter gets
 
+- **One-click trials.** Three buttons on the demo fill in a job and attach a matching synthetic CV; press Analyze.
 - **Ranking** for up to 5 CVs per run in the demo (20 through the API), best first, with a one-line summary each.
 - **A screening report** per candidate: verdict (Fast-Track / Standard / Borderline / Reject), fit score 0-100
   and hiring recommendation, skill-by-skill match (Matched / Partial / Missing with the CV line behind it),
