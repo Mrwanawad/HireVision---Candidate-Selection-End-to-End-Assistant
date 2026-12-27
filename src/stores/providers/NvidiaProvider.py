@@ -29,6 +29,9 @@ class NvidiaProvider(LLMInterface):
             max_tokens=max_output_tokens,
             temperature=temp,
             seed=7,
+            # Reasoning models (Nemotron, Qwen) think first by default and can spend the whole token budget
+            # on it; instruct mode returns the JSON alone. Models without the switch ignore the kwarg.
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         )
         try:
             resp = await self.client.chat.completions.create(**args, response_format={"type": "json_object"})
