@@ -1,6 +1,6 @@
 from config.config import Settings, get_settings
 
-SUPPORTED_PROVIDERS = ("groq", "mistral", "ollama")
+SUPPORTED_PROVIDERS = ("nvidia", "groq", "mistral", "ollama")
 
 
 class UnknownProviderError(ValueError):
@@ -15,6 +15,9 @@ class LLMFactory:
         provider = (provider or self.settings.LLM_PROVIDER).strip().lower()
         s = self.settings
 
+        if provider == "nvidia":
+            from stores.providers.NvidiaProvider import NvidiaProvider
+            return NvidiaProvider(api_key=s.NVIDIA_API_KEY, model_id=s.NVIDIA_MODEL, base_url=s.NVIDIA_BASE_URL)
         if provider == "ollama":
             from stores.providers.OllamaProvider import OllamaProvider
             return OllamaProvider(model=s.OLLAMA_MODEL, host=s.OLLAMA_HOST)

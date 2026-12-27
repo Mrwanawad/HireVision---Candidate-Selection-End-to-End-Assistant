@@ -1,31 +1,31 @@
 pair_id,cv,job,label,notes
-cv01__backend_pump,cv01,backend_pump,,
-cv01__ml_point72,cv01,ml_point72,,
-cv01__frontend_stockx,cv01,frontend_stockx,,
-cv02__backend_pump,cv02,backend_pump,,
-cv02__ml_point72,cv02,ml_point72,,
-cv02__frontend_stockx,cv02,frontend_stockx,,
-cv03__backend_pump,cv03,backend_pump,,
-cv03__ml_point72,cv03,ml_point72,,
-cv03__frontend_stockx,cv03,frontend_stockx,,
-cv04__backend_pump,cv04,backend_pump,,
-cv04__ml_point72,cv04,ml_point72,,
-cv04__frontend_stockx,cv04,frontend_stockx,,
-cv05__backend_pump,cv05,backend_pump,,
-cv05__ml_point72,cv05,ml_point72,,
-cv05__frontend_stockx,cv05,frontend_stockx,,
-cv06__backend_pump,cv06,backend_pump,,
-cv06__ml_point72,cv06,ml_point72,,
-cv06__frontend_stockx,cv06,frontend_stockx,,
-cv07__backend_pump,cv07,backend_pump,,
-cv07__ml_point72,cv07,ml_point72,,
-cv07__frontend_stockx,cv07,frontend_stockx,,
-cv08__backend_pump,cv08,backend_pump,,
-cv08__ml_point72,cv08,ml_point72,,
-cv08__frontend_stockx,cv08,frontend_stockx,,
-cv09__backend_pump,cv09,backend_pump,,
-cv09__ml_point72,cv09,ml_point72,,
-cv09__frontend_stockx,cv09,frontend_stockx,,
-cv10__backend_pump,cv10,backend_pump,,
-cv10__ml_point72,cv10,ml_point72,,
-cv10__frontend_stockx,cv10,frontend_stockx,,
+cv01__backend_pump,cv01,backend_pump,5,"5y Python/FastAPI/Postgres on AWS, Docker+EKS, LLM work, billing domain = bonus"
+cv01__ml_point72,cv01,ml_point72,2,"Strong engineer but no ML frameworks; only an OpenAI API feature"
+cv01__frontend_stockx,cv01,frontend_stockx,1,"Pure backend, no React/TS"
+cv02__backend_pump,cv02,backend_pump,2,"Senior backend but Java/Oracle on-prem; no FastAPI, Postgres, AWS or K8s"
+cv02__ml_point72,cv02,ml_point72,1,"No ML"
+cv02__frontend_stockx,cv02,frontend_stockx,1,"No frontend"
+cv03__backend_pump,cv03,backend_pump,1,"Frontend only; touches Node BFF, no Python"
+cv03__ml_point72,cv03,ml_point72,1,"No ML"
+cv03__frontend_stockx,cv03,frontend_stockx,5,"React/TS/Next/Zustand/GraphQL/Node, tests+CI, Datadog, on-call, a11y, i18n, logistics domain"
+cv04__backend_pump,cv04,backend_pump,1,"Junior web dev, no backend"
+cv04__ml_point72,cv04,ml_point72,1,"No ML"
+cv04__frontend_stockx,cv04,frontend_stockx,2,"Frontend but 1y, Vue not React, no TS/tests/GraphQL"
+cv05__backend_pump,cv05,backend_pump,3,"Python/FastAPI/pgvector/Docker/AWS in an ML role; no K8s, not a backend engineer by title"
+cv05__ml_point72,cv05,ml_point72,5,"4y ML, PyTorch+TF+sklearn, LLM/RAG in prod, compliance reviews, MSc"
+cv05__frontend_stockx,cv05,frontend_stockx,1,"No frontend"
+cv06__backend_pump,cv06,backend_pump,1,"Analyst, SQL only"
+cv06__ml_point72,cv06,ml_point72,2,"Basic Python, ML course in progress; no frameworks or engineering"
+cv06__frontend_stockx,cv06,frontend_stockx,1,"Dashboards in Tableau, not code"
+cv07__backend_pump,cv07,backend_pump,3,"Backend in Node/Postgres/Redis/AWS/Docker; Python only via Flask; no FastAPI/K8s"
+cv07__ml_point72,cv07,ml_point72,1,"No ML"
+cv07__frontend_stockx,cv07,frontend_stockx,4,"React/TS/Redux/GraphQL/Node/CI/tests, 4y; no Next.js, split full-stack"
+cv08__backend_pump,cv08,backend_pump,3,"Python tooling, K8s, AWS, Postgres admin, FinOps = bonus domain; platform not product backend, no FastAPI"
+cv08__ml_point72,cv08,ml_point72,1,"No ML"
+cv08__frontend_stockx,cv08,frontend_stockx,1,"No frontend"
+cv09__backend_pump,cv09,backend_pump,2,"Exact stack (Python/FastAPI/Postgres/Docker) but 1.5y vs 3+ and no AWS/K8s"
+cv09__ml_point72,cv09,ml_point72,1,"No ML"
+cv09__frontend_stockx,cv09,frontend_stockx,1,"No frontend"
+cv10__backend_pump,cv10,backend_pump,1,"Research CV, no backend"
+cv10__ml_point72,cv10,ml_point72,3,"Deep PyTorch/TF, PhD, publications; 2y industry, research code, no GenAI or production delivery"
+cv10__frontend_stockx,cv10,frontend_stockx,1,"No frontend"
