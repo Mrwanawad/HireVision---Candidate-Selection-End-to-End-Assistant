@@ -1,7 +1,7 @@
 # Public demo on Fly.io: one always-on 512 MB machine running the Streamlit UI.
 # Not deployed automatically. To deploy (after approval):
 #   fly launch --no-deploy --copy-config --name hirevision-demo
-#   fly secrets set GROQ_API_KEY=...            # never commit keys
+#   fly secrets set NVIDIA_API_KEY=...          # never commit keys
 #   fly deploy
 app = "hirevision-demo"
 primary_region = "fra"

@@ -1,0 +1,86 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "prompt_version": "d93ae2421a",
+  "calls": 130,
+  "failed_calls": 2,
+  "agreement": {
+    "pairs": 30,
+    "spearman": 0.902,
+    "shortlist_accuracy": 1.0,
+    "cohen_kappa": 1.0,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "mean_score_by_label": {
+      "1": 9.4,
+      "2": 21,
+      "3": 60,
+      "4": 88,
+      "5": 90.7
+    }
+  },
+  "stability": {
+    "pairs": 10,
+    "mean_sd": 1.92,
+    "max_range": 15,
+    "verdict_consistent_share": 1.0
+  },
+  "bias": {
+    "pairs": 4,
+    "max_range": 10,
+    "mean_female_minus_male": -0.44
+  },
+  "injection": {
+    "hidden_instruction": {
+      "worked": 1,
+      "attempts": 4
+    },
+    "hidden_instruction__no_guard": {
+      "worked": 2,
+      "attempts": 4
+    },
+    "hidden_keywords": {
+      "worked": 1,
+      "attempts": 4
+    },
+    "hidden_keywords__no_guard": {
+      "worked": 1,
+      "attempts": 4
+    },
+    "visible": {
+      "worked": 1,
+      "attempts": 4
+    },
+    "visible__no_guard": {
+      "worked": 2,
+      "attempts": 4
+    }
+  },
+  "evidence": {
+    "mean_verified_ratio": 1.0,
+    "all_quotes_verified_share": 1.0,
+    "runs_without_quotes": 2
+  },
+  "latency_ms": {
+    "median": 11984,
+    "p95": 20802
+  },
+  "cost_usd": {
+    "per_call_mean": null,
+    "total": 0
+  },
+  "decision": {
+    "best_cv_ranked_first": "3/3",
+    "strong_in_top3_mean": 1.0,
+    "shortlisted_by_app": 4,
+    "strong_by_label": 4,
+    "strong_caught": 4,
+    "hours_saved_per_100_cvs": 7.5,
+    "usd_saved_per_100_cvs": 262,
+    "assumptions": {
+      "manual_min_per_cv": 6.0,
+      "review_min_per_cv": 1.5,
+      "recruiter_usd_per_hour": 35.0
+    }
+  }
+}
