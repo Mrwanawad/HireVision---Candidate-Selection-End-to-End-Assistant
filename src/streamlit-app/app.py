@@ -68,7 +68,14 @@ c2.markdown('<h1 style="font-family:Times New Roman;margin-top:-60px;font-size:5
 
 provider = settings.LLM_PROVIDER
 model = getattr(settings, f"{provider.upper()}_MODEL", "")
-st.sidebar.markdown(f"**Provider:** {provider.upper()}  \n**Model:** {model}")
+PROVIDER_LABELS = {"nvidia": "NVIDIA API Catalog", "groq": "Groq", "mistral": "Mistral AI", "ollama": "Ollama (local)"}
+provider_label = PROVIDER_LABELS.get(provider.lower(), provider)
+st.markdown(
+    '<p style="font-family:Times New Roman;font-size:17px;margin-top:-30px">'
+    f"<b>LLM provider:</b> {provider_label} &nbsp;·&nbsp; <b>Model:</b> <code>{model}</code></p>",
+    unsafe_allow_html=True,
+)
+st.sidebar.markdown(f"**Provider:** {provider_label}  \n**Model:** `{model}`")
 if settings.LLM_FALLBACKS:
     st.sidebar.markdown("**Fallbacks:** " + ", ".join(settings.LLM_FALLBACKS))
 if settings.DEMO_MODE:
