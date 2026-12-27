@@ -10,12 +10,20 @@ from models import AnalysisResult, UserEntries
 from services import analyzer
 from stores.providers.GroqProvider import GroqProvider
 from stores.providers.MistralProvider import MistralAIProvider
+from stores.providers.NvidiaProvider import NvidiaProvider
 from stores.providers.OllamaProvider import OllamaProvider
 from stores.providers.ProviderInterface import Prompt, ProviderNotConfigured
 
 
 def groq_with(result):
     p = GroqProvider(api_key="k", model_id="m")
+    rec = Recorder(result)
+    p.client = NS(chat=NS(completions=NS(create=rec)))
+    return p, rec
+
+
+def nvidia_with(result):
+    p = NvidiaProvider(api_key="k", model_id="m")
     rec = Recorder(result)
     p.client = NS(chat=NS(completions=NS(create=rec)))
     return p, rec
@@ -41,6 +49,7 @@ def ollama_with(text=None):
 
 
 PROVIDERS = {
+    "nvidia": lambda: nvidia_with(openai_style_response()),
     "groq": lambda: groq_with(openai_style_response()),
     "mistral": lambda: mistral_with(openai_style_response()),
     "ollama": lambda: ollama_with(),
@@ -101,3 +110,15 @@ def test_api_maps_llm_failures_to_5xx(monkeypatch):
         files={"file": ("cv.pdf", make_pdf(), "application/pdf")},
     )
     assert r.status_code == 502
+
+
+async def test_nvidia_drops_a_reasoning_block_before_the_json():
+    text = "<think>weighing the CV</think>" + json.dumps(VALID_REPORT)
+    provider, _ = nvidia_with(openai_style_response(text=text))
+    reply = await provider.complete(Prompt("s", "u"))
+    assert json.loads(reply.text)["full_evaluation"]["final_fit_score"] == 78
+
+
+async def test_nvidia_without_key_says_which_key():
+    with pytest.raises(ProviderNotConfigured, match="NVIDIA_API_KEY"):
+        await NvidiaProvider(api_key="", model_id="m").complete(Prompt("s", "u"))

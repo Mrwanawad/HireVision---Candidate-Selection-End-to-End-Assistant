@@ -24,7 +24,7 @@ def test_settings_need_no_env_file(monkeypatch, tmp_path):
     for key in ("MISTRAL_API_KEY", "GROQ_API_KEY", "APP_NAME", "LLM_PROVIDER"):
         monkeypatch.delenv(key, raising=False)
     s = config.Settings()
-    assert s.LLM_PROVIDER == "groq"
+    assert s.LLM_PROVIDER == "nvidia"
     assert s.MISTRAL_API_KEY == ""
 
 
@@ -47,7 +47,7 @@ def test_known_providers_build_without_keys():
     from config.config import Settings
     from stores.LLMFactory import LLMFactory
 
-    for name in ("groq", "mistral", "ollama"):
+    for name in ("nvidia", "groq", "mistral", "ollama"):
         assert LLMFactory(Settings(LLM_PROVIDER=name, GROQ_API_KEY="x", MISTRAL_API_KEY="x")).return_provider()
 
 

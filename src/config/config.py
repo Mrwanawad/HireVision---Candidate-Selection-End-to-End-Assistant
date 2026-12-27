@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "HireVision"
     APP_VERSION: str = "0.2.0"
 
-    LLM_PROVIDER: str = "groq"
+    LLM_PROVIDER: str = "nvidia"
 
     IMAGE_MAX_SIZE: int = 10
     IMAGES_ALLOWED_TYPES: List[str] = ["image/png", "image/jpg", "image/jpeg"]
@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     ]
 
     # Keys are optional so the app boots with only the provider you actually use.
+    # NVIDIA API Catalog, OpenAI-compatible. Free developer key at build.nvidia.com.
+    NVIDIA_MODEL: str = "meta/llama-4-maverick-17b-128e-instruct"  # vision + JSON
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+
     MISTRAL_MODEL: str = "mistral-small-latest"
     MISTRAL_API_KEY: str = ""
 
