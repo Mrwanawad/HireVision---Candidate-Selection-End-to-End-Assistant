@@ -61,9 +61,9 @@ if st.session_state.page == "ranking":
 
 # ── Header ──────────────────────────────────────────────────────────────────
 c1, c2 = st.columns([2, 1])
-c1.markdown('<h1 style="font-family:Times New Roman;font-size:45px;margin-top:-60px;margin-left:-60px;">'
+c1.markdown('<h1 style="font-family:Times New Roman;font-size:clamp(26px,3vw,45px);white-space:nowrap;margin-top:-60px;margin-left:-60px;">'
             "<i>Candidate Selection Assistant</i></h1>", unsafe_allow_html=True)
-c2.markdown('<h1 style="font-family:Times New Roman;margin-top:-60px;font-size:57px;text-align:right">'
+c2.markdown('<h1 style="font-family:Times New Roman;margin-top:-60px;font-size:clamp(30px,3.6vw,57px);white-space:nowrap;text-align:right">'
             "HireVision</h1>", unsafe_allow_html=True)
 
 provider = settings.LLM_PROVIDER
@@ -72,10 +72,10 @@ PROVIDER_LABELS = {"nvidia": "NVIDIA API Catalog", "groq": "Groq", "mistral": "M
 provider_label = PROVIDER_LABELS.get(provider.lower(), provider)
 st.markdown(
     '<p style="font-family:Times New Roman;font-size:17px;margin-top:-30px">'
-    f"<b>LLM provider:</b> {provider_label} &nbsp;·&nbsp; <b>Model:</b> <code>{model}</code></p>",
+    f"<b>LLM provider:</b> {provider_label} &nbsp;·&nbsp; <b>Model:</b> {model}</p>",
     unsafe_allow_html=True,
 )
-st.sidebar.markdown(f"**Provider:** {provider_label}  \n**Model:** `{model}`")
+st.sidebar.markdown(f"**Provider:** {provider_label}  \n**Model:** {model}")
 if settings.LLM_FALLBACKS:
     st.sidebar.markdown("**Fallbacks:** " + ", ".join(settings.LLM_FALLBACKS))
 if settings.DEMO_MODE:
