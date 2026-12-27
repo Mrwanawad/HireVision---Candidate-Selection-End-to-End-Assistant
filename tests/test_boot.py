@@ -55,3 +55,12 @@ def test_retired_groq_model_is_mapped_to_its_replacement():
     from config.config import Settings
 
     assert Settings(GROQ_MODEL="meta-llama/llama-4-scout-17b-16e-instruct").GROQ_MODEL == "qwen/qwen3.8-27b"
+
+
+def test_demo_uses_every_other_keyed_provider_as_fallback():
+    from config.config import Settings
+
+    s = Settings(DEMO_MODE=True, LLM_PROVIDER="nvidia", NVIDIA_API_KEY="n", GROQ_API_KEY="g",
+                 MISTRAL_API_KEY="YOUR-MISTRAL-API-KEY", LLM_FALLBACKS=[])
+    assert s.LLM_FALLBACKS == ["groq"]
+    assert Settings(DEMO_MODE=False, GROQ_API_KEY="g", LLM_FALLBACKS=[]).LLM_FALLBACKS == []

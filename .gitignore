@@ -47,3 +47,6 @@ tmp/
 
 secrets.toml
 .streamlit/secrets.tomleval/build/
+
+docs/demo/build/
+eval_run.log

@@ -77,6 +77,12 @@ class Settings(BaseSettings):
         # The public demo always has a daily cap, even if nobody set one in the host's secrets.
         if self.DEMO_MODE and not self.DAILY_ANALYSIS_LIMIT:
             self.DAILY_ANALYSIS_LIMIT = 300
+        # The public demo must not fail because one provider is down: every other provider with a key
+        # becomes a fallback unless the host set LLM_FALLBACKS itself.
+        if self.DEMO_MODE and not self.LLM_FALLBACKS:
+            keys = {"nvidia": self.NVIDIA_API_KEY, "groq": self.GROQ_API_KEY, "mistral": self.MISTRAL_API_KEY}
+            self.LLM_FALLBACKS = [name for name, key in keys.items()
+                                  if name != self.LLM_PROVIDER.lower() and key and not key.startswith("YOUR-")]
         return self
 
     model_config = SettingsConfigDict(
