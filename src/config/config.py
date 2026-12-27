@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     # Keys are optional so the app boots with only the provider you actually use.
     # NVIDIA API Catalog, OpenAI-compatible. Free developer key at build.nvidia.com.
-    NVIDIA_MODEL: str = "meta/llama-4-maverick-17b-128e-instruct"  # vision + JSON
+    NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"  # vision + JSON
     NVIDIA_API_KEY: str = ""
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
 
